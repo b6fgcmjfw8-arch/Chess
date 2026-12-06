@@ -17,13 +17,6 @@ export default {
           "highlights": [
             "a8"
           ],
-          "arrows": [
-            [
-              "b7",
-              "a8",
-              "red"
-            ]
-          ],
           "labels": {
             "a7": "x",
             "b8": "x"
@@ -78,7 +71,7 @@ export default {
             "Qg7#"
           ],
           "hint": "Which square next to the king is guarded by your bishop?",
-          "explain": "Your queen goes to g7 and your bishop on h6 guards her. Black's own pieces block f8, f7 and h7. Checkmate!",
+          "explain": "Your queen goes to g7 and your bishop on h6 guards her. She covers g8, and the h7 pawn blocks the last square. Checkmate!",
           "wrong": {
             "Qg8+": "Black simply takes the queen with the rook or the king.",
             "Bg7+": "Check, but the king escapes to g8."
@@ -154,7 +147,7 @@ export default {
             "Qxg2#"
           ],
           "hint": "Your bishop on b7 looks down the long diagonal at White's king.",
-          "explain": "Your queen takes g2 and the bishop guards her. The pawns on f2 and h2 block the other squares. Checkmate!",
+          "explain": "Your queen takes g2 and the bishop guards her. She covers f1 and h1; the pawns block f2 and h2. Checkmate!",
           "wrong": {
             "Qc1+": "Check, but the rook on a1 takes the queen."
           }
@@ -166,7 +159,7 @@ export default {
             "Qb2#"
           ],
           "hint": "Your king on c3 is close to the white king. Find the queen move it protects.",
-          "explain": "Your queen goes to b2 and your king guards her. The pawn on a2 blocks the last square. Checkmate!",
+          "explain": "Your queen goes to b2 and your king guards her. She covers b1, and White's own pawn fills a2. Checkmate!",
           "wrong": {
             "Qb1+": "Check, but nothing guards b1, so the king takes the queen."
           }
@@ -463,7 +456,7 @@ export default {
             "Qh2#"
           ],
           "hint": "Your knight on g4 guards a square next to the white king.",
-          "explain": "Your queen goes to h2 and the knight guards her. White's own rook and pawns block every escape. Checkmate!",
+          "explain": "Your queen goes to h2 and the knight guards her. She covers h1; White's rook and pawns block the rest. Checkmate!",
           "wrong": {
             "Qh1+": "Nothing guards h1, so the king takes the queen.",
             "Qxf2+": "Check, but the rook on f1 takes the queen."
