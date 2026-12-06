@@ -48,14 +48,14 @@ export default {
       "puzzles": [
         {
           "id": "u5-l1-01",
-          "fen": "4k3/pp1q1ppp/8/4N3/8/8/PP3PPP/4R1K1 w - - 0 1",
+          "fen": "4k3/pp3ppp/2q5/4N3/8/8/PP3PPP/4R1K1 w - - 0 1",
           "solutions": [
-            "Nxd7+"
+            "Nxc6+"
           ],
-          "hint": "Your knight is blocking your rook. Can the knight move AND grab something big?",
-          "explain": "Your knight takes the queen and uncovers your rook: check! Black must save the king, so you win the queen.",
+          "hint": "Your knight blocks your rook. Can the knight grab something big?",
+          "explain": "Your knight takes the queen with check from your rook. The pawn cannot take back: Black must save the king first!",
           "wrong": {
-            "Nxf7+": "Also check, but it only wins a pawn, and the king takes your knight."
+            "Nxf7+": "Also check, but it only wins a pawn. Look for a bigger prize!"
           },
           "after": [
             [
@@ -66,14 +66,14 @@ export default {
         },
         {
           "id": "u5-l1-02",
-          "fen": "8/pp3pk1/3n4/4P3/8/8/PB3PPP/6K1 w - - 0 1",
+          "fen": "8/ppp2pk1/3n4/4P3/8/8/PB3PPP/6K1 w - - 0 1",
           "solutions": [
             "exd6+"
           ],
           "hint": "Your pawn is blocking your bishop. Can the pawn capture something and open the line?",
-          "explain": "Your pawn takes the knight and opens the line: your bishop gives check! Black has to move the king, so you keep the knight.",
+          "explain": "Your pawn takes the knight and your bishop gives check. The pawn on c7 cannot take back: Black must save the king!",
           "wrong": {
-            "e6+": "That is check too, but it does not win the knight. Try capturing it!"
+            "e6+": "That is check too, but now your pawn does not attack the knight. Capture it!"
           },
           "after": [
             [
@@ -84,34 +84,35 @@ export default {
         },
         {
           "id": "u5-l1-03",
-          "fen": "r5k1/4q1pp/8/3N4/8/8/5PBP/5RK1 w - - 0 1",
+          "fen": "4r2k/4qp1p/6p1/4R3/8/8/1B3PPP/6K1 w - - 0 1",
           "solutions": [
-            "Nxe7+"
+            "Rxe7+"
           ],
-          "hint": "Your knight blocks your bishop. Can the knight take the queen with check?",
-          "explain": "Your knight takes the queen with check, and your bishop now attacks the rook on a8 too. You win the queen, then the rook!",
-          "wrong": {
-            "Nf6+": "Check, but the pawn on g7 just takes your knight."
-          },
+          "hint": "Your rook blocks your bishop. Can the rook take something big?",
+          "explain": "Your rook takes the queen and your bishop gives check. The rook on e8 cannot take back: Black must save the king!",
           "after": [
             [
-              "g2",
-              "a8"
+              "b2",
+              "h8"
             ]
           ]
         },
         {
           "id": "u5-l1-04",
-          "fen": "3k4/ppp2ppp/5q2/3N4/8/8/PPP2PPP/3R2K1 w - - 0 1",
+          "fen": "7k/6pp/4qp2/4N3/8/8/5PPP/4R1K1 w - - 0 1",
           "solutions": [
-            "Nxf6+"
+            "Ng6+"
           ],
-          "hint": "Your knight is in front of your rook. Can it capture something big?",
-          "explain": "Your knight takes the queen and uncovers your rook on the d-file with check. Black must move the king, so the queen is won!",
+          "hint": "Your knight is blocking your rook. Move it with check!",
+          "explain": "Knight check! The pawn takes it or the king moves, but either way your rook now takes the queen on e6.",
+          "wrong": {
+            "Nf7+": "Check, but the queen just takes your knight.",
+            "Nc6": "Then the black queen takes your rook on e1, and that is checkmate!"
+          },
           "after": [
             [
-              "d1",
-              "d8"
+              "e1",
+              "e6"
             ]
           ]
         },
@@ -124,7 +125,7 @@ export default {
           "hint": "Your rook and the black queen face each other, but your bishop is in the way. Move it with check!",
           "explain": "Your bishop steps off the e-file with check, so your rook attacks the queen. Black must save the king, and you take the queen!",
           "wrong": {
-            "Bd5": "Then the black queen takes your rook on e1 with check!"
+            "Bd5": "Then the black queen takes your rook on e1, and that is checkmate!"
           },
           "after": [
             [
@@ -164,19 +165,16 @@ export default {
         },
         {
           "id": "u5-l1-08",
-          "fen": "1k2r3/ppp5/8/8/4n3/1P6/P1P1Q3/1K6 b - - 0 1",
+          "fen": "6k1/1b3ppp/8/8/4r3/6P1/4QP1P/4R2K b - - 0 1",
           "solutions": [
-            "Nc3+"
+            "Rxe2+"
           ],
-          "hint": "Your knight blocks your rook. Which knight jump gives check and attacks the queen?",
-          "explain": "Your knight jumps with check and attacks the queen, and your rook on e8 is uncovered too. White cannot save the queen!",
-          "wrong": {
-            "Nd2+": "Check, but the white queen simply takes your knight."
-          },
+          "hint": "Your rook blocks your bishop. Can the rook take something big?",
+          "explain": "Your rook takes the queen and your bishop gives check. The rook on e1 cannot take back: White must save the king!",
           "after": [
             [
-              "e8",
-              "e2"
+              "b7",
+              "h1"
             ]
           ]
         },
@@ -186,7 +184,7 @@ export default {
           "solutions": [
             "e3+"
           ],
-          "hint": "Your pawn blocks your bishop. Which pawn push gives check and attacks the queen?",
+          "hint": "Your pawn blocks your bishop. Can it step aside with check and attack something at the same time?",
           "explain": "Your pawn steps out of the way with check and attacks the queen on d2. White must save the king, then you take the queen!",
           "after": [
             [
@@ -197,16 +195,19 @@ export default {
         },
         {
           "id": "u5-l1-10",
-          "fen": "2r3k1/pp3ppp/8/8/2n5/4Q3/PP5P/2K5 b - - 0 1",
+          "fen": "4r1k1/5ppp/8/8/4n3/4QP2/6PP/7K b - - 0 1",
           "solutions": [
-            "Nxe3+"
+            "Ng3+"
           ],
-          "hint": "Your knight blocks your rook. Can it capture something big?",
-          "explain": "Your knight takes the queen and uncovers your rook on the c-file with check. White must save the king, so you win the queen!",
+          "hint": "Your knight is blocking your rook. Move it with check!",
+          "explain": "Knight check! The pawn takes it or the king moves, but either way your rook now takes the queen on e3.",
+          "wrong": {
+            "Nf2+": "Check, but the queen just takes your knight."
+          },
           "after": [
             [
-              "c8",
-              "c1"
+              "e8",
+              "e3"
             ]
           ]
         }
@@ -274,6 +275,9 @@ export default {
           "hint2": "The guard is gone. Which black piece is all alone now?",
           "step": "Black took back. Now nothing guards the bishop on d3!",
           "explain": "Your knight took the guard with check. Black took back, but then your rook won the lonely bishop on d3.",
+          "wrong": {
+            "Rxd3": "The knight on c5 takes your rook, with check! Take that knight first."
+          },
           "after": [
             [
               "a3",
@@ -293,6 +297,9 @@ export default {
           "hint2": "Nothing guards the bishop on b5 now. Take it!",
           "step": "The king took back. Now nothing guards the bishop on b5!",
           "explain": "Your bishop took the guard with check. The king took back, but your other bishop then won the lonely bishop on b5.",
+          "wrong": {
+            "Bxb5": "The knight on d6 takes back, so you only swap bishops. Take the knight first!"
+          },
           "after": [
             [
               "f1",
@@ -312,6 +319,9 @@ export default {
           "hint2": "Nothing guards the bishop on a4 now. Take it with your rook!",
           "step": "The king took back. Now the bishop on a4 has no guard!",
           "explain": "Your knight took the guard. The king took back, and then your rook took the lonely bishop on a4.",
+          "wrong": {
+            "Rxa4+": "The knight on b6 takes your rook! Take that knight first."
+          },
           "after": [
             [
               "a3",
@@ -327,11 +337,12 @@ export default {
             "Kxc7",
             "Rxe5"
           ],
-          "hint": "Your rook attacks the bishop on e5. Who is guarding it?",
+          "hint": "The king guards the bishop on e5. Can you take something with check, so the king has to move?",
           "hint2": "The king left! Now take the bishop on e5.",
           "step": "The king took the bishop. But now nothing guards the bishop on e5!",
-          "explain": "Your bishop took with check, so the king had to take it. But that king was guarding e5! Your rook wins the bishop.",
+          "explain": "Your bishop took with check, and the king took it back. But that king was guarding e5! Your rook wins the bishop.",
           "wrong": {
+            "Rxe5": "The king on d6 guards e5. Make the king move away first!",
             "Bxa5": "The bishop on c7 takes yours right back, and e5 is still guarded."
           },
           "after": [
@@ -353,6 +364,9 @@ export default {
           "hint2": "The rook has no guard now. Take it with your other knight!",
           "step": "A pawn took back. Now nothing guards the rook on f4!",
           "explain": "Your knight took the guard with check and a pawn took back. Then your other knight took the lonely rook: 5 points!",
+          "wrong": {
+            "Nxf4": "The knight on e6 takes back with check, then your knight on c7 is lost too."
+          },
           "after": [
             [
               "e2",
@@ -394,6 +408,10 @@ export default {
           "hint2": "The bishop left, so the rook is alone. Take it with your knight!",
           "step": "The bishop took back. Now nothing guards the rook on c6!",
           "explain": "Your bishop took the bishop on d3. The black bishop took back, but it was guarding the rook on c6, so your knight took the rook.",
+          "wrong": {
+            "Nxc6": "The bishop on b5 guards the rook. Lure that bishop away first!",
+            "Kxd3": "You get a bishop, but the rook on c6 runs away. Grab the rook, it is worth more!"
+          },
           "after": [
             [
               "a7",
@@ -414,7 +432,7 @@ export default {
           "step": "The king took back. Now nothing guards the bishop on h6!",
           "explain": "Your bishop took the guard with check. The king took back, but your knight then took the bishop on h6, with check again!",
           "wrong": {
-            "Nxh6": "The knight on g4 guards that bishop and takes yours."
+            "Nxh6": "The knight on g4 guards that bishop, so it takes your knight."
           },
           "after": [
             [
@@ -435,6 +453,9 @@ export default {
           "hint2": "The guard is gone. Take the bishop on h2!",
           "step": "A pawn took back. Now nothing guards the bishop on h2!",
           "explain": "Your knight took the guard with check and a pawn took back. Then your bishop won the lonely bishop on h2.",
+          "wrong": {
+            "Bxh2": "The knight on f3 can take back, so you only swap pieces. Take that knight first!"
+          },
           "after": [
             [
               "c7",
@@ -454,6 +475,9 @@ export default {
           "hint2": "The knight on h2 has no guard now. Take it!",
           "step": "A pawn took back. Now nothing guards the knight on h2!",
           "explain": "Your pawn took the bishop that guarded the knight. A pawn took back, and then your knight won the lonely knight on h2.",
+          "wrong": {
+            "Nxh2": "The bishop on g3 takes your knight back. Take the bishop first!"
+          },
           "after": [
             [
               "g4",
@@ -509,7 +533,7 @@ export default {
           ],
           "hint": "Start with a rook check along the top row. Black has only one way to answer!",
           "hint2": "The knight blocked. Take it with the rook: is the king stuck?",
-          "step": "The knight had to block. Now take it, with check!",
+          "step": "The knight had to block. Now find the checkmate!",
           "explain": "Rook check! The knight must block, then your rook takes it: checkmate. Your queen covers f7, so the king cannot run.",
           "wrong": {
             "Qc8+": "Check, but the king just walks to f7."
@@ -523,7 +547,7 @@ export default {
             "Kf7",
             "Qh7#"
           ],
-          "hint": "Start with a rook check on the top row. The king has only one square!",
+          "hint": "Black's own pawns box the king in. A rook check on its back row leaves one square!",
           "hint2": "The king is on f7. Find the queen move that checkmates!",
           "step": "The king had to step to f7. Now find the checkmate!",
           "explain": "Rook check pushes the king to f7. Then the queen on h7 is checkmate: the rook guards the top row, the queen covers g6, g7 and g8."
@@ -536,7 +560,7 @@ export default {
             "Kh7",
             "Qg8#"
           ],
-          "hint": "Start with a rook check on the top row. Where can the king go?",
+          "hint": "Find a rook check where the king has just one square to run to.",
           "hint2": "The king is on h7. Which queen move is checkmate, with the rook guarding it?",
           "step": "The king had to go to h7. Now find the checkmate!",
           "explain": "Rook check, and the king must go to h7. Then your queen lands on g8, guarded by the rook: checkmate!",
@@ -552,7 +576,7 @@ export default {
             "Kd7",
             "Qc8#"
           ],
-          "hint": "Start with a rook check on the top row. The king has only one square!",
+          "hint": "A rook check along the 8th row leaves the king one square. Which rook move?",
           "hint2": "The king is on d7. Which queen move is checkmate, guarded by the rook?",
           "step": "The king had to step to d7. Now find the checkmate!",
           "explain": "Rook check forces the king to d7. Then the queen goes to c8, guarded by the rook, and your bishop covers e6: checkmate!",
@@ -562,18 +586,18 @@ export default {
         },
         {
           "id": "u5-l3-05",
-          "fen": "4k3/2Qp1p2/5pp1/8/1K6/8/8/1R6 w - - 0 1",
+          "fen": "3r3k/pp4pp/7N/8/2Q5/8/PP3PPP/6K1 w - - 0 1",
           "moves": [
-            "Qb8+",
-            "Ke7",
-            "Re1#"
+            "Qg8+",
+            "Rxg8",
+            "Nf7#"
           ],
-          "hint": "Start with a queen check on the top row. Where can the king go?",
-          "hint2": "The king is on e7. Which rook move is checkmate?",
-          "step": "The king had to step to e7. Now find the checkmate!",
-          "explain": "Queen check forces the king to e7. Then the rook swings to e1: checkmate! The queen covers d8, e8, f8 and d6.",
+          "hint": "Can your queen check where the rook has to take her? Then the king is boxed in!",
+          "hint2": "The rook took your queen. Now the king is trapped by its own pieces. Which knight move gives check?",
+          "step": "Black had to take your queen. Now the king cannot move at all!",
+          "explain": "Queen sacrifice! The rook had to take, so the king was boxed in by its own pieces. Your knight checks: checkmate!",
           "wrong": {
-            "Qxd7+": "Check, but the king takes your queen. Nothing guards d7!"
+            "Nf7+": "Check, but the king slips out to g8. Try your queen first!"
           }
         },
         {
@@ -613,7 +637,7 @@ export default {
             "Kh2",
             "Qg1#"
           ],
-          "hint": "Start with a rook check on the bottom row. White has only one move!",
+          "hint": "Start with a rook check on White's back row. White has only one move!",
           "hint2": "The king is on h2. Which queen move is checkmate, guarded by the rook?",
           "step": "The king had to step to h2. Now find the checkmate!",
           "explain": "Rook check forces the king to h2. Then your queen lands on g1, guarded by the rook, and the knight covers g3: checkmate!",
@@ -629,10 +653,10 @@ export default {
             "Kg2",
             "Qg4#"
           ],
-          "hint": "Start with a rook check on the bottom row. White has only one move!",
+          "hint": "Look for a rook check on White's back row. White has only one move!",
           "hint2": "The king is on g2. Which queen move is checkmate?",
           "step": "The king had to step to g2. Now find the checkmate!",
-          "explain": "Rook check forces the king to g2. Then your queen checks from g4: the rook covers the bottom row, the queen covers g3, f3, h3.",
+          "explain": "Rook check forces the king to g2. Then your queen checks from g4: the rook covers White's back row, the queen covers g3, f3, h3.",
           "wrong": {
             "Qxf2+": "Check, but the king takes your queen. Nothing guards f2!"
           }
@@ -645,7 +669,7 @@ export default {
             "Kg2",
             "Re2#"
           ],
-          "hint": "Start with a queen check on the bottom row. Your rook guards the queen!",
+          "hint": "Start with a queen check on White's back row. Your rook guards the queen!",
           "hint2": "The king is on g2. Which rook move is checkmate?",
           "step": "The king had to step to g2. Now find the checkmate!",
           "explain": "Queen check forces the king to g2 (your rook guards the queen). Then the rook swings to e2: checkmate!",
