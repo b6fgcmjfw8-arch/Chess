@@ -210,14 +210,14 @@ export default {
       "puzzles": [
         {
           "id": "u3-l2-01",
-          "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+          "fen": "1k6/ppp5/8/8/8/8/5PPP/3R2K1 w - - 0 1",
           "solutions": [
             "Rd8#"
           ],
           "hint": "The black king is stuck behind its own pawns. Which rook move checks it?",
-          "explain": "Rd8 is check, and the pawns on f7, g7 and h7 block the king's escape. Back-rank checkmate!",
+          "explain": "Rd8 is check. The pawns on a7, b7 and c7 block the king, and the rook also covers a8 and c8. Back-rank checkmate!",
           "wrong": {
-            "Rd7": "That attacks the f7 pawn, but it is not check, so the king is safe."
+            "Rd7": "That attacks the c7 pawn, but it is not check, so the king is safe."
           }
         },
         {
@@ -246,26 +246,26 @@ export default {
         },
         {
           "id": "u3-l2-04",
-          "fen": "6k1/p4ppp/1p6/8/8/2Q5/5PPP/6K1 w - - 0 1",
+          "fen": "7k/p5pp/1p6/8/8/2Q5/5PPP/6K1 w - - 0 1",
           "solutions": [
             "Qc8#"
           ],
           "hint": "The queen can check along the back rank from far away.",
-          "explain": "Qc8 is check along the 8th rank. The pawns on f7, g7 and h7 block the king, and nothing can block or capture. Checkmate!",
+          "explain": "Qc8 is check along the 8th rank. The pawns on g7 and h7 block the king, and nothing can block or capture. Checkmate!",
           "wrong": {
             "Qxg7+": "The king takes the queen on g7, because nothing guards that pawn's square."
           }
         },
         {
           "id": "u3-l2-05",
-          "fen": "4r1k1/5ppp/8/8/8/1N6/5PPP/6K1 b - - 0 1",
+          "fen": "4r1k1/5ppp/8/8/8/1N6/6PP/7K b - - 0 1",
           "solutions": [
             "Re1#"
           ],
           "hint": "White's king has no air. Look at where the knight on b3 can and cannot go.",
-          "explain": "Re1 is check, and the pawns on f2, g2 and h2 block the king. The knight on b3 cannot capture on e1 or block on f1. Checkmate!",
+          "explain": "Re1 is check, and the pawns on g2 and h2 block the king. The knight on b3 cannot capture on e1 or block on f1 or g1. Checkmate!",
           "wrong": {
-            "Re2": "That attacks the f2 pawn, but it is not check."
+            "Re2": "That attacks the g2 pawn, but it is not check."
           }
         },
         {
@@ -306,14 +306,14 @@ export default {
         },
         {
           "id": "u3-l2-09",
-          "fen": "1k6/ppp5/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+          "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
           "solutions": [
             "Rd8#"
           ],
           "hint": "The king is on the other side of the board, but the idea is the same.",
-          "explain": "Rd8 is check. The pawns on a7, b7 and c7 block the king, and the rook also covers a8 and c8. Checkmate!",
+          "explain": "Rd8 is check, and the pawns on f7, g7 and h7 block the king. Checkmate!",
           "wrong": {
-            "Rd7": "That attacks the c7 pawn, but it is not check."
+            "Rd7": "That attacks the f7 pawn, but it is not check."
           }
         },
         {

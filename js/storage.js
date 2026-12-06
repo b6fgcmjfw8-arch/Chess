@@ -8,6 +8,7 @@ const fresh = () => ({
   streak: { count: 0, last: null },   // last = "YYYY-MM-DD" of last day with a completed lesson
   muted: false,
   teachSeen: {},          // lessonId -> true
+  flags: {},              // one-time notes already shown: welcomed, blackIntro, hintNote -> true
 });
 
 let state = null;
@@ -40,6 +41,9 @@ function sanitize(raw) {
   out.muted = raw.muted === true;
   if (isObj(raw.teachSeen)) {
     for (const [id, v] of Object.entries(raw.teachSeen)) if (v === true && id !== "__proto__") out.teachSeen[id] = true;
+  }
+  if (isObj(raw.flags)) {
+    for (const [id, v] of Object.entries(raw.flags)) if (v === true && id !== "__proto__") out.flags[id] = true;
   }
   return out;
 }
@@ -118,6 +122,13 @@ export function setMuted(m) { load().muted = !!m; save(); }
 
 export const teachSeen = (id) => !!load().teachSeen[id];
 export function markTeachSeen(id) { load().teachSeen[id] = true; save(); }
+
+/** One-time "have we shown this note yet?" flags (welcome bubble, Black-to-move callout, hint note). */
+export const getFlag = (name) => !!load().flags[name];
+export function setFlag(name) { load().flags[name] = true; save(); }
+
+/** True on the very first launch: nothing completed and the welcome was never dismissed. */
+export const isFirstRun = () => !getFlag("welcomed") && Object.keys(load().lessons).length === 0;
 
 export function resetProgress() {
   const muted = load().muted;

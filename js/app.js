@@ -8,10 +8,23 @@ import { h, mascotImg, starsRow, toast, confirmDialog } from "./ui.js";
 const app = document.getElementById("app");
 let curriculum = [];
 
-// Zig-zag path: horizontal offset (in % of map width) for the n-th node of a unit.
-const WIGGLE = [0, 15, 24, 15, 0, -15, -24, -15];
-const ROW_H = 188;
-const ICONS = ["wP", "wN", "wR"];
+// Snaking path: horizontal offset (in % of map width) for the n-th node of a unit — it crosses the centre.
+const WIGGLE = [0, -22, 0, 22];
+const ROW_H = 205;      // vertical distance between nodes (leaves room for the title + earned stars)
+
+// Node icons by lesson id (a lesson can override with `icon: "wQ"` or `icon: "trophy"` in its data).
+const DEFAULT_ICONS = {
+  "u1-l1": "wP", "u1-l2": "wR", "u1-l3": "wN",
+  "u2-l1": "wN", "u2-l2": "wB", "u2-l3": "wQ",
+  "u3-l1": "wQ", "u3-l2": "wR", "u3-l3": "wK",
+  "u4-l1": "wN", "u4-l2": "wB", "u4-l3": "wR",
+};
+const FALLBACK_ICONS = ["wP", "wN", "wR"];
+function lessonIcon(lesson, i) {
+  if (lesson.icon) return lesson.icon;
+  if (lesson.review) return "trophy";
+  return DEFAULT_ICONS[lesson.id] || FALLBACK_ICONS[i % FALLBACK_ICONS.length];
+}
 
 // ------------------------------------------------------------------ boot
 
@@ -67,7 +80,9 @@ function computeStates() {
     const { unit, lesson } = item;
     const result = store.getLessonResult(lesson.id);
     item.result = result;
-    if (puzzlePool(lesson, unit).length === 0) { item.state = "soon"; continue; }
+    item.empty = puzzlePool(lesson, unit).length === 0;
+    // A lesson with no puzzles yet: out of reach it looks like any other lock; "Coming soon!" is just a toast on tap.
+    if (item.empty) { item.state = blocked && !all ? "locked" : "soon"; continue; }
     if (result) { item.state = "done"; continue; }
     if (!blocked) { item.state = "current"; blocked = true; }
     else item.state = all ? "open" : "locked";
@@ -77,11 +92,16 @@ function computeStates() {
 const unlockAllFlag = () => store.unlockAll();
 
 let mapShownAt = 0;
-function showMap({ justCompleted = null } = {}) {
+/**
+ * Draw the map. `justCompleted` = lesson id just finished (its node pops); `unlocked` = that completion
+ * opened a new lesson, so the newly unlocked node gets the lock-wiggle / pop / START-bubble moment.
+ */
+function showMap({ justCompleted = null, unlocked = false } = {}) {
   mapShownAt = performance.now();
   const flat = computeStates();
   const byLesson = new Map(flat.map((f) => [f.lesson.id, f]));
   const streak = store.getStreak();
+  const welcome = store.isFirstRun();        // very first launch: Pip greets the player
 
   const muteBtn = h("button", { class: "icon-btn", "aria-label": "Toggle sound", onclick: () => { setMuted(!isMuted()); syncMute(); play("tap"); } });
   const syncMute = () => { muteBtn.textContent = isMuted() ? "🔇" : "🔊"; };
@@ -90,8 +110,9 @@ function showMap({ justCompleted = null } = {}) {
   const header = h("header", { class: "map-top" },
     h("div", { class: "brand" }, mascotImg("neutral", "brand-mascot"), h("span", {}, "Chess Quest")),
     h("div", { class: "top-actions" },
-      h("div", { class: "streak" + (store.streakDoneToday() ? " lit" : ""), title: "Day streak" },
-        h("span", { class: "flame" }, "🔥"), h("b", {}, String(streak))),
+      // At 0 only the (grey) flame shows — no discouraging "0".
+      h("div", { class: "streak" + (store.streakDoneToday() ? " lit" : "") + (streak > 0 ? "" : " empty"), "aria-label": streak > 0 ? `${streak} day streak` : "Start a streak!" },
+        h("span", { class: "flame" }, "🔥"), streak > 0 && h("b", {}, String(streak))),
       muteBtn,
       h("button", { class: "icon-btn", "aria-label": "Settings", onclick: () => { play("tap"); openSettings(); } }, "⚙️")));
 
@@ -99,8 +120,7 @@ function showMap({ justCompleted = null } = {}) {
   const inner = h("div", { class: "map" });
   path.appendChild(inner);
 
-  let currentNode = null;
-  let justNode = null;
+  let currentNode = null, justNode = null, unlockNode = null;
   curriculum.forEach((unit, ui) => {
     const lessons = unit.lessons;
     inner.appendChild(h("div", { class: "unit-banner", style: { "--unit": unit.color } },
@@ -110,7 +130,7 @@ function showMap({ justCompleted = null } = {}) {
         h("div", { class: "unit-sub" }, unit.subtitle || "")),
       h("div", { class: "unit-piece" }, h("img", { src: `assets/pieces/${["wP", "wN", "wQ", "wK"][ui % 4]}.svg`, alt: "" }))));
 
-    const unitEl = h("div", { class: "unit-path", style: { "--unit": unit.color, height: `${lessons.length * ROW_H}px` } });
+    const unitEl = h("div", { class: "unit-path" + (welcome && ui === 0 ? " with-welcome" : ""), style: { "--unit": unit.color, height: `${lessons.length * ROW_H}px` } });
     // dotted connector line behind the nodes (percent-based x, so it scales with the width)
     const pts = lessons.map((_, i) => [50 + WIGGLE[i % WIGGLE.length], i * ROW_H + ROW_H / 2]);
     let d = `M ${pts[0][0]} ${pts[0][1]}`;
@@ -129,10 +149,14 @@ function showMap({ justCompleted = null } = {}) {
 
     lessons.forEach((lesson, i) => {
       const item = byLesson.get(lesson.id);
-      const node = makeNode(item, i, pts[i][0], pts[i][1], lesson.id === justCompleted);
+      // The freshly unlocked lesson starts out looking locked; its reveal is animated below.
+      const isUnlocking = unlocked && item.state === "current" && lesson.id !== justCompleted;
+      const node = makeNode(item, i, pts[i][0], pts[i][1], lesson.id === justCompleted, isUnlocking);
       if (item.state === "current") currentNode = node;
       if (lesson.id === justCompleted) justNode = node;
+      if (isUnlocking) unlockNode = node;
       unitEl.appendChild(node);
+      if (welcome && ui === 0 && i === 0 && item.state === "current") unitEl.appendChild(makeWelcome(pts[i][0], pts[i][1]));
     });
     inner.appendChild(unitEl);
   });
@@ -140,52 +164,103 @@ function showMap({ justCompleted = null } = {}) {
 
   const screen = h("div", { class: "screen map-screen" }, header, path);
   swap(screen);
-  // Bring the current node into view (after layout).
+
+  // Centre a node in the scroll area. Measured relative to the map content (not the viewport) so the
+  // screen-in transform can't skew it.
+  const scrollTo = (target, smooth) => {
+    const nodeEl = target.querySelector(".node") || target;
+    const nr = nodeEl.getBoundingClientRect(), mr = inner.getBoundingClientRect();
+    const top = Math.max(0, (nr.top + nr.height / 2) - mr.top - path.clientHeight / 2);
+    if (smooth) path.scrollTo({ top, behavior: "smooth" }); else path.scrollTop = top;
+  };
   requestAnimationFrame(() => {
-    const target = currentNode || justNode;
-    if (target) {
-      const nodeEl = target.querySelector(".node") || target;
-      // Measure relative to the map content (not the viewport) so the screen-in transform can't skew it.
-      const nr = nodeEl.getBoundingClientRect(), mr = inner.getBoundingClientRect();
-      const centreY = (nr.top + nr.height / 2) - mr.top;
-      path.scrollTop = Math.max(0, centreY - path.clientHeight / 2);
+    if (unlockNode) {
+      // 1) show the node just finished, 2) glide to the new one, 3) wiggle the lock, 4) pop open.
+      if (justNode) scrollTo(justNode, false);
+      setTimeout(() => scrollTo(unlockNode, true), 900);
+      setTimeout(() => unlockNode.classList.add("wiggle"), 1500);
+      setTimeout(() => unlockNode._reveal(), 2050);
+    } else {
+      const target = currentNode || justNode;
+      if (target) scrollTo(target, false);
     }
   });
 }
 
-function makeNode(item, i, xPct, yPx, justDone) {
-  const { lesson, unit, state, result } = item;
-  const isReview = !!lesson.review;
-  const inner = [];
-  if (state === "locked") inner.push(h("span", { class: "node-emoji" }, "🔒"));
-  else if (state === "soon") inner.push(h("span", { class: "node-emoji" }, "🚧"));
-  else if (isReview) inner.push(h("span", { class: "node-emoji" }, "🏆"));
-  else inner.push(h("img", { class: "node-piece", src: `assets/pieces/${ICONS[i % ICONS.length]}.svg`, alt: "" }));
+/** Pip + speech bubble beside the very first START node (first launch only). */
+function makeWelcome(xPct, yPx) {
+  return h("div", { class: "welcome", style: { left: `${xPct}%`, top: `${yPx}px` } },
+    h("div", { class: "welcome-bubble" }, "Hi, I'm Pip! Tap START to win your first stars ★"),
+    mascotImg("wave", "welcome-pip"));
+}
 
+/** The node's face: lock, construction sign, trophy or the lesson's piece. */
+function nodeFace(item, i, state) {
+  const { lesson } = item;
+  if (state === "locked") return h("span", { class: "node-emoji" }, "🔒");
+  if (state === "soon") return h("span", { class: "node-emoji" }, "🚧");
+  const icon = lessonIcon(lesson, i);
+  if (icon === "trophy") return h("span", { class: "node-emoji" }, "🏆");
+  return h("img", { class: "node-piece", src: `assets/pieces/${icon}.svg`, alt: "" });
+}
+
+function makeNode(item, i, xPct, yPx, justDone, unlocking = false) {
+  const { lesson, state, result } = item;
+  const shownState = unlocking ? "locked" : state;           // an unlocking node starts as a lock
   const btn = h("button", {
-    class: `node node-${state}` + (isReview ? " review" : "") + (justDone ? " just-done" : ""),
+    class: `node node-${shownState}` + (lesson.review ? " review" : "") + (justDone ? " just-done" : ""),
     "aria-label": `${lesson.title} (${state})`,
-    onclick: () => onNodeTap(item),
-  }, ...inner);
+    onclick: () => onNodeTap(item, unlocking && btn.classList.contains("node-locked")),
+  }, nodeFace(item, i, shownState));
+  const bubble = state === "current" && h("div", { class: "start-bubble" + (unlocking ? " hidden" : "") }, "START");
   const wrap = h("div", { class: "node-wrap", style: { left: `${xPct}%`, top: `${yPx}px` } },
-    state === "current" && h("div", { class: "start-bubble" }, "START"),
-    btn,
+    bubble, btn,
     h("div", { class: "node-title" }, lesson.title),
     state === "done" && starsRow(result.stars, "small"));
+  /** Unlock reveal: lock -> piece with a 1.2 -> 1 pop, START bubble drops in, rising chime. */
+  wrap._reveal = () => {
+    wrap.classList.remove("wiggle");
+    btn.className = btn.className.replace("node-locked", "node-current") + " pop-open";
+    btn.replaceChildren(nodeFace(item, i, "current"));
+    if (bubble) { bubble.classList.remove("hidden"); bubble.classList.add("drop-in"); }
+    play("unlock");
+  };
   return wrap;
 }
 
-function onNodeTap(item) {
+/** Start (or restart) a lesson for a map item; finishing returns to the map or chains into the next lesson. */
+function launch(item) {
+  const { lesson, unit, state } = item;
+  const wasCurrent = state === "current";
+  startLesson({
+    lesson, unit, mount: swapMount(),
+    hasNext: () => !!nextLessonAfter(lesson),
+    onExit: (result) => {
+      if (result && result.next) {
+        const nxt = nextLessonAfter(lesson);
+        if (nxt) return launch(nxt);
+      }
+      showMap({ justCompleted: result ? lesson.id : null, unlocked: !!result && wasCurrent });
+    },
+  });
+}
+
+/** The lesson right after `lesson` in map order, if it can be played (not locked / coming soon). */
+function nextLessonAfter(lesson) {
+  const flat = computeStates();
+  const i = flat.findIndex((f) => f.lesson.id === lesson.id);
+  const nxt = flat[i + 1];
+  return nxt && (nxt.state === "current" || nxt.state === "open" || nxt.state === "done") ? nxt : null;
+}
+
+function onNodeTap(item, stillLocked = false) {
   // Ignore a stray second tap (e.g. double-tapping Continue) landing on a node under the finger.
   if (performance.now() - mapShownAt < 600) return;
   play("tap");
-  const { state, lesson, unit } = item;
-  if (state === "locked") return toast("Finish the earlier lessons first! 🔒");
-  if (state === "soon") return toast("Coming soon! 🚧");
-  startLesson({
-    lesson, unit, mount: swapMount(),
-    onExit: (result) => showMap({ justCompleted: result ? lesson.id : null }),
-  });
+  const { state } = item;
+  if (state === "soon" || (item.empty && state === "locked")) return toast("Coming soon! 🚧");
+  if (state === "locked" || stillLocked) return toast("Finish the earlier lessons first! 🔒");
+  launch(item);
 }
 
 // ------------------------------------------------------------------ settings

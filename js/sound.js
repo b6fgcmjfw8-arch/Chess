@@ -59,13 +59,21 @@ function click(gain = 0.25) {
 const SOUNDS = {
   move: () => { click(0.35); tone({ freq: 200, freq2: 120, dur: 0.08, type: "triangle", gain: 0.2 }); },
   select: () => tone({ freq: 660, dur: 0.05, type: "sine", gain: 0.08 }),
-  correct: () => {
-    [523.25, 659.25, 783.99].forEach((f, i) => tone({ freq: f, start: i * 0.09, dur: 0.28, type: "triangle", gain: 0.2 }));
+  // C-E-G chime; `opt.step` raises it one semitone per combo step (the caller caps it).
+  correct: (opt = {}) => {
+    const k = Math.pow(2, (opt.step || 0) / 12);
+    [523.25, 659.25, 783.99].forEach((f, i) => tone({ freq: f * k, start: i * 0.09, dur: 0.28, type: "triangle", gain: 0.2 }));
   },
+  // Soft, friendly "boo-boop" (two falling notes) instead of a harsh buzzer.
   wrong: () => {
-    tone({ freq: 170, freq2: 95, dur: 0.28, type: "sawtooth", gain: 0.12 });
-    tone({ freq: 175, freq2: 100, start: 0.02, dur: 0.28, type: "square", gain: 0.05 });
+    tone({ freq: 392, dur: 0.12, type: "triangle", gain: 0.12 });
+    tone({ freq: 294, start: 0.13, dur: 0.14, type: "triangle", gain: 0.12 });
   },
+  // Ascending ding for the n-th star (0,1,2) on the lesson-complete screen.
+  ding: (opt = {}) => tone({ freq: [660, 880, 1100][opt.i || 0] || 1100, dur: 0.35, type: "triangle", gain: 0.2 }),
+  // Short rising chime when a new lesson unlocks on the map.
+  unlock: () => [523.25, 659.25, 880, 1174.7].forEach((f, i) => tone({ freq: f, start: i * 0.08, dur: 0.22, type: "triangle", gain: 0.16 })),
+  pop: () => tone({ freq: 500, freq2: 900, dur: 0.1, type: "sine", gain: 0.12 }),
   tap: () => tone({ freq: 440, dur: 0.05, type: "triangle", gain: 0.1 }),
   fanfare: () => {
     const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
@@ -75,10 +83,10 @@ const SOUNDS = {
   },
 };
 
-export function play(name) {
+export function play(name, opt) {
   if (isMuted()) return;
   unlock();
-  try { SOUNDS[name] && SOUNDS[name](); } catch { /* audio must never break the app */ }
+  try { SOUNDS[name] && SOUNDS[name](opt); } catch { /* audio must never break the app */ }
 }
 
 export { isMuted, setMuted };

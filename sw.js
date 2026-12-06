@@ -5,10 +5,10 @@
 //   device that is online always gets the newest puzzles; offline it falls back to the cache.
 // * The page registers this worker only on real hosts (see js/app.js): on localhost it is skipped
 //   (and any old one is removed), so local development never serves stale files. ?sw=1 forces it.
-// * Install precaches every app file. Failures are logged; if any file fails the install is aborted
+// * Install precaches every app file (OPTIONAL_FILES are tolerated if missing). Failures are logged; if any file fails the install is aborted
 //   (the previous worker keeps serving) rather than silently producing an incomplete offline copy.
 
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE = `chessquest-${VERSION}`;
 
 const FILES = [
@@ -22,12 +22,16 @@ const FILES = [
   ...["w", "b"].flatMap((c) => ["K", "Q", "R", "B", "N", "P"].map((p) => `assets/pieces/${c}${p}.svg`)),
 ];
 
+// Nice-to-have files: cached when present, but a missing one never fails the install.
+const OPTIONAL_FILES = ["assets/mascot-wave.svg", "assets/mascot-cheer.svg"];
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE).then(async (cache) => {
       const failed = [];
       await Promise.all(FILES.map((f) =>
         cache.add(new Request(f, { cache: "reload" })).catch((err) => { failed.push(f); console.error("[sw] precache failed:", f, err); })));
+      await Promise.all(OPTIONAL_FILES.map((f) => cache.add(new Request(f, { cache: "reload" })).catch(() => {})));
       if (failed.length) throw new Error("[sw] incomplete install, missing: " + failed.join(", "));
     }).then(() => self.skipWaiting())
   );

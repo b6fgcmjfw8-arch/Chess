@@ -5,6 +5,7 @@
 //   options.onMove(move) -> bool   called with a legal chess.js move; return true to accept it
 //                                  (board animates it in) or false to reject (piece snaps back)
 //   options.onSelect()             called when a piece is picked up (sound hook)
+//   options.onOpponentTap(sq)      called when the player taps a piece of the side NOT to move
 //
 // Rendering: CSS grid of squares (backgrounds, dots, coordinates), an SVG overlay for arrows, and
 // absolutely positioned <img> pieces moved with CSS transforms (so moves can be animated).
@@ -27,7 +28,9 @@ export function createBoard(container, options = {}) {
   let legalTo = new Map();        // destination square -> verbose move, for the selected piece
   let lastMove = null;            // [from, to]
   let highlights = [];
-  let arrows = [];
+  let arrows = [];                // [from, to, color?] — color: "red" | "green" | "blue" (default orange)
+  let labels = {};                // square -> small yellow badge text (teach cards: piece values)
+  let marks = [];                 // squares outlined red (the move that was just tried and was wrong)
   let down = null;                // current pointer interaction
 
   const pieceEls = new Map();     // square -> <img>
@@ -43,7 +46,9 @@ export function createBoard(container, options = {}) {
   arrowSvg.setAttribute("class", "board-arrows");
   const pieceLayer = document.createElement("div");
   pieceLayer.className = "board-pieces";
-  root.append(sqLayer, arrowSvg, pieceLayer);
+  const labelLayer = document.createElement("div");
+  labelLayer.className = "board-labels";
+  root.append(sqLayer, arrowSvg, pieceLayer, labelLayer);
   container.appendChild(root);
 
   // ---------- coordinate helpers ----------
@@ -89,6 +94,7 @@ export function createBoard(container, options = {}) {
     for (const [sq, el] of sqEls) {
       el.classList.toggle("last", !!lastMove && (sq === lastMove[0] || sq === lastMove[1]));
       el.classList.toggle("hl", highlights.includes(sq));
+      el.classList.toggle("bad", marks.includes(sq));
       el.classList.toggle("sel", sq === selected);
       const dest = legalTo.has(sq);
       el.classList.toggle("dest", dest && !pieceEls.has(sq));
@@ -129,23 +135,40 @@ export function createBoard(container, options = {}) {
   // ---------- arrows ----------
   function renderArrows() {
     arrowSvg.textContent = "";
-    for (const [from, to] of arrows) {
+    for (const [from, to, color] of arrows) {
       const [x1, y1] = toXY(from).map((v) => v + 0.5);
       const [x2, y2] = toXY(to).map((v) => v + 0.5);
       const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
       const ux = dx / len, uy = dy / len;
-      const sx = x1 + ux * 0.25, sy = y1 + uy * 0.25;       // start slightly off the piece center
+      const sx = x1 + ux * 0.38, sy = y1 + uy * 0.38;       // start well clear of the piece so it stays visible
       const head = 0.42, ex = x2 - ux * 0.12, ey = y2 - uy * 0.12;
       const bx = ex - ux * head, by = ey - uy * head;        // base of the arrow head
       const nx = -uy, ny = ux;
       const line = document.createElementNS(SVG_NS, "line");
       line.setAttribute("x1", sx); line.setAttribute("y1", sy);
       line.setAttribute("x2", bx + ux * 0.02); line.setAttribute("y2", by + uy * 0.02);
-      line.setAttribute("class", "arrow-shaft");
+      const tone = ["red", "green", "blue"].includes(color) ? " arrow-" + color : "";
+      line.setAttribute("class", "arrow-shaft" + tone);
       const tip = document.createElementNS(SVG_NS, "polygon");
       tip.setAttribute("points", `${ex},${ey} ${bx + nx * 0.27},${by + ny * 0.27} ${bx - nx * 0.27},${by - ny * 0.27}`);
-      tip.setAttribute("class", "arrow-head");
+      tip.setAttribute("class", "arrow-head" + tone);
       arrowSvg.append(line, tip);
+    }
+  }
+
+  // ---------- value badges ----------
+  function renderLabels() {
+    labelLayer.textContent = "";
+    for (const [sq, text] of Object.entries(labels)) {
+      if (!/^[a-h][1-8]$/.test(sq)) continue;
+      const [c, r] = toXY(sq);
+      const cell = document.createElement("div");
+      cell.className = "label-cell";
+      cell.style.left = `${c * 12.5}%`; cell.style.top = `${r * 12.5}%`;
+      const b = document.createElement("b");
+      b.textContent = text;
+      cell.appendChild(b);
+      labelLayer.appendChild(cell);
     }
   }
 
@@ -234,6 +257,11 @@ export function createBoard(container, options = {}) {
       down = { kind: "piece", sq, id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false, wasSelected, pointerType: e.pointerType };
     } else {
       select(null);
+      if (piece && options.onOpponentTap) {          // tapped an enemy piece: wobble it and let the lesson explain
+        const el = pieceEls.get(sq);
+        if (el) { el.classList.remove("wobble"); void el.offsetWidth; el.classList.add("wobble"); setTimeout(() => el.classList.remove("wobble"), 450); }
+        options.onOpponentTap(sq);
+      }
       return;
     }
     try { root.setPointerCapture(e.pointerId); } catch { /* ignore */ }
@@ -322,10 +350,11 @@ export function createBoard(container, options = {}) {
     setPosition(fen, o) {
       chess.load(fen);
       orientation = o || chess.turn();
-      lastMove = null; selected = null; legalTo = new Map(); down = null; busy = false;
+      lastMove = null; selected = null; legalTo = new Map(); down = null; busy = false; marks = [];
       buildSquares();
       renderPieces();
       renderArrows();
+      renderLabels();
     },
     setInteractive(v) {
       interactive = !!v;
@@ -334,6 +363,19 @@ export function createBoard(container, options = {}) {
     },
     setHighlights(list) { highlights = list || []; refreshSquareStates(); },
     setArrows(list) { arrows = list || []; renderArrows(); },
+    setLabels(map) { labels = map || {}; renderLabels(); },
+    /** Outline squares in red (empty list clears). */
+    setMarks(list) { marks = list || []; refreshSquareStates(); },
+    /** Float a short text (e.g. "+3") up from a square. */
+    floatText(sq, text) {
+      const [c, r] = toXY(sq);
+      const el = document.createElement("div");
+      el.className = "float-pts";
+      el.style.left = `${c * 12.5}%`; el.style.top = `${r * 12.5}%`;
+      el.textContent = text;
+      root.appendChild(el);
+      setTimeout(() => el.remove(), 1200);
+    },
     commitMove,
     get turn() { return chess.turn(); },
     get orientation() { return orientation; },

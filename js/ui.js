@@ -26,10 +26,20 @@ export const MASCOT = {
   neutral: "assets/mascot.svg",
   happy: "assets/mascot-happy.svg",
   oops: "assets/mascot-oops.svg",
+  wave: "assets/mascot-wave.svg",      // welcome pose (may not exist yet -> falls back to happy)
+  cheer: "assets/mascot-cheer.svg",    // celebration pose (same fallback)
 };
 
+/** If a pose file is missing, quietly use the happy one instead (and never loop on errors). */
+function withFallback(img) {
+  img.addEventListener("error", () => {
+    if (!img.src.endsWith(MASCOT.happy)) img.src = MASCOT.happy;
+  });
+  return img;
+}
+
 export function mascotImg(state = "neutral", cls = "") {
-  return h("img", { class: "mascot " + cls, src: MASCOT[state], alt: "", draggable: "false" });
+  return withFallback(h("img", { class: "mascot " + cls, src: MASCOT[state], alt: "", draggable: "false" }));
 }
 export function setMascot(img, state) {
   img.src = MASCOT[state];
