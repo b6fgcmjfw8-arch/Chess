@@ -105,7 +105,7 @@ function showMap({ justCompleted = null, unlocked = false } = {}) {
   const byLesson = new Map(flat.map((f) => [f.lesson.id, f]));
   const streak = store.getStreak();
   const welcome = store.isFirstRun();
-  const allDone = flat.length > 0 && flat.every((f) => f.result);   // every lesson completed at least once        // very first launch: Pip greets the player
+  const allDone = flat.length > 0 && flat.every((f) => f.result);   // every lesson completed at least once
 
   const muteBtn = h("button", { class: "icon-btn", "aria-label": "Toggle sound", onclick: () => { setMuted(!isMuted()); syncMute(); play("tap"); } });
   const syncMute = () => { muteBtn.textContent = isMuted() ? "🔇" : "🔊"; };
@@ -268,7 +268,7 @@ function nextLessonAfter(lesson) {
 
 function onNodeTap(item, stillLocked = false) {
   // Ignore a stray second tap (e.g. double-tapping Continue) landing on a node under the finger.
-  if (performance.now() - mapShownAt < 600) return;
+  if (performance.now() - mapShownAt < 350) return; // ignore a double-tapped Continue landing on a node
   play("tap");
   const { state } = item;
   if (state === "soon" || (item.empty && state === "locked")) return toast("Coming soon! 🚧");

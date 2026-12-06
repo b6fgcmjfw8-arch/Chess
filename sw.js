@@ -2,7 +2,8 @@
 //
 // * Bump VERSION whenever the file list changes (old caches are deleted on activate). Content updates do
 //   NOT need a bump: every same-origin GET goes to the network first and refreshes the cache, so a
-//   device that is online always gets the newest puzzles; offline it falls back to the cache.
+//   device that is online always gets the newest puzzles. If the network hasn't answered within ~3s
+//   (e.g. Wi-Fi with no internet) the cached copy is served instead; fully offline it uses the cache.
 // * The page registers this worker only on real hosts (see js/app.js): on localhost it is skipped
 //   (and any old one is removed), so local development never serves stale files. ?sw=1 forces it.
 // * Install precaches every app file (OPTIONAL_FILES are tolerated if missing). Failures are logged; if any file fails the install is aborted
