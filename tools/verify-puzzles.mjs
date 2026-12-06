@@ -250,8 +250,10 @@ function staticTwoMove(puzzle, chess, legal, errs, warns) {
       const l1 = legal1.find((m) => strip(m.san) === strip(w)), l2 = legal2.find((m) => strip(m.san) === strip(w));
       errs.push(l1 || l2 ? `wrong key "${w}" must be written exactly as "${(l1 || l2).san}"` : `wrong key "${w}" is illegal at step 1 and at step 2`);
     } else {
-      if (w === puzzle.moves[0] || w === puzzle.moves[2]) errs.push(`wrong key "${w}" is the correct move`);
-      where.set(w, at1 && at2 ? "step 1 and 2" : at1 ? "step 1" : "step 2");
+      // A key equal to the step-2 answer is fine if it is legal at step 1: the app checks the answer before
+      // looking up wrong texts, so it only ever shows at step 1 (e.g. "you grabbed it too early").
+      if (w === puzzle.moves[0] || (w === puzzle.moves[2] && !at1)) errs.push(`wrong key "${w}" is the correct move`);
+      where.set(w, w === puzzle.moves[2] ? "step 1 only (it is the step-2 answer)" : at1 && at2 ? "step 1 and 2" : at1 ? "step 1" : "step 2");
     }
   }
   return { errs, warns, chess, legal, fens, seq, wrongWhere: where };
