@@ -189,7 +189,7 @@ button { font-family: inherit; }
   /* square board size: limited by width and by the height left over under the header/prompt/buttons */
   /* Portrait: a bottom "dock" (--dock) is reserved for the feedback sheet so it never covers rank 1;
      --above is the header + coach row. Hint/Tip live in the dock band under the board. */
-  --dock: 252px; --above: 164px;
+  --dock: 276px; --above: 164px;
   --bs: min(100vw - 2 * var(--pad) - var(--safe-l) - var(--safe-r), 100dvh - var(--above) - var(--dock) - var(--safe-t) - var(--safe-b), 720px);
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "top" "coach" "board" "actions";
@@ -228,6 +228,7 @@ button { font-family: inherit; }
 .turn-icon { width: 26px; height: 26px; flex: none; }
 .turn-chip.attn { animation: chipAttn 1s ease-in-out 3; }
 @keyframes chipAttn { 50% { transform: scale(1.1); } }
+.bubble-note.inline { position: static; box-shadow: none; animation: none; font-size: 16px; text-align: left; left: auto; right: auto; bottom: auto; }
 .bubble-note { font-size: 17px; line-height: 1.25; font-weight: 900; color: #8f4a00; background: #fff0d6; border-radius: 12px; padding: 6px 12px; }
 .board-holder { grid-area: board; width: var(--bs); height: var(--bs); }
 .lesson-actions { grid-area: actions; align-self: center; display: flex; gap: 14px; justify-content: center; width: 100%; }
@@ -304,7 +305,7 @@ button { font-family: inherit; }
 .sq.light.hl::before { background: #ffe27a; box-shadow: inset 0 0 0 3px #f0a800; opacity: 1; animation: hlPulse 1.4s ease-in-out infinite; }
 .sq.dark.hl::before { background: #f3c94a; box-shadow: inset 0 0 0 3px #f0a800; opacity: 1; animation: hlPulse 1.4s ease-in-out infinite; }
 @keyframes hlPulse { 50% { filter: brightness(1.12); box-shadow: inset 0 0 0 7px #ff9600; } }
-.sq.bad::before { background: rgba(255, 75, 75, .32); box-shadow: inset 0 0 0 5px var(--red); opacity: 1; animation: none; }
+.sq.bad::before { background: none; box-shadow: inset 0 0 0 5px #ff2d2d; opacity: 1; animation: none; }   /* outline only: a tint turns purple on blue */
 .sq.drag-over::before { box-shadow: inset 0 0 0 6px #ff9600; background: rgba(255, 150, 0, .28); opacity: 1; }
 .sheet-btn { transition: transform .06s, box-shadow .06s, filter .15s; }
 .sheet:not(.show) { pointer-events: none; }
@@ -329,15 +330,15 @@ button { font-family: inherit; }
 .piece.wobble { animation: wobble .4s ease-in-out; }
 @keyframes wobble { 0%, 100% { rotate: 0deg; } 20% { rotate: -9deg; } 45% { rotate: 8deg; } 70% { rotate: -5deg; } }
 .board-arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
-.arrow-shaft { stroke: #ff8a00; stroke-width: .17; stroke-linecap: round; opacity: .92; }
-.arrow-head { fill: #ff8a00; opacity: .92; }
+.arrow-shaft { stroke: #46b000; stroke-width: .17; stroke-linecap: round; }
+.arrow-head { fill: #46b000; }
 .arrow-shaft.arrow-red { stroke: #ff4b4b; } .arrow-head.arrow-red { fill: #ff4b4b; }
-.arrow-shaft.arrow-green { stroke: #46b000; } .arrow-head.arrow-green { fill: #46b000; }
 .arrow-shaft.arrow-blue { stroke: #1cb0f6; } .arrow-head.arrow-blue { fill: #1cb0f6; }
 /* small yellow value badges (top-right of a square), above the pieces */
 .board-labels { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .label-cell { position: absolute; width: 12.5%; height: 12.5%; }
-.label-cell b { position: absolute; right: 2%; top: 2%; min-width: 3.8cqw; height: 3.8cqw; padding: 0 .8cqw; border-radius: 2cqw; display: grid; place-items: center; background: #ffc800; color: #5a3d00; font-size: max(11px, 2.8cqw); line-height: 1; font-weight: 900; box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+.label-cell b { position: absolute; right: 1%; top: 1%; min-width: 4.8cqw; height: 4.8cqw; padding: 0 1cqw; border-radius: 2.6cqw; display: grid; place-items: center; background: #ffc800; color: #5a3d00; border: max(2px, .5cqw) solid #fff; font-size: max(13px, 3.4cqw); line-height: 1; font-weight: 900; box-shadow: 0 2px 0 rgba(0,0,0,.28); }
+.label-cell b.no { background: #ff4b4b; color: #fff; }
 
 /* ---------------------------------------------------------------- teach cards */
 .teach {

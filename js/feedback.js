@@ -61,6 +61,10 @@ export function explainWrongMove(fen, san, opts = {}) {
       if (after.inCheck()) {
         const replies = after.moves({ verbose: true });
         const kingMoves = replies.filter((m) => m.piece === "k");
+        // Every king reply is just taking the checking piece: say that, instead of naming an "escape" square.
+        if (kingMoves.length && kingMoves.every((m) => m.captured)) {
+          return `Check, but the king can take your ${name(kingMoves[0].captured)}. Make sure the checking piece is protected!`;
+        }
         if (kingMoves.length) {
           // Prefer a plain escape square (not a capture) to name.
           const esc = (kingMoves.find((m) => !m.captured) || kingMoves[0]).to;

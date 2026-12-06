@@ -22,6 +22,8 @@ const cases = [
     fen: "r3k3/8/8/b2r4/8/2B5/4N3/4K3 w - - 0 1", move: "Nd4", mate: false, expect: ["knight on d4", "nothing protects"] },
   { name: "unpinned bishop DOES protect -> no 'nothing protects it' claim",
     fen: "r3k3/8/8/3r4/8/2B5/4N3/4K3 w - - 0 1", move: "Nd4", mate: false, expectNull: true },
+  { name: "check where the only king reply is to take the checker",
+    fen: "7k/8/8/8/8/8/6Q1/6K1 w - - 0 1", move: "Qg7", mate: true, expect: ["Check", "king can take your queen"], forbid: ["escape"] },
   { name: "quiet safe move gives null",
     fen: "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", move: "e4", mate: false, expectNull: true },
 ];

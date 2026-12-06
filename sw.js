@@ -8,7 +8,7 @@
 // * Install precaches every app file (OPTIONAL_FILES are tolerated if missing). Failures are logged; if any file fails the install is aborted
 //   (the previous worker keeps serving) rather than silently producing an incomplete offline copy.
 
-const VERSION = "v4";
+const VERSION = "v5";
 const CACHE = `chessquest-${VERSION}`;
 
 const FILES = [
@@ -45,15 +45,20 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Network-first, but never hang on a dead connection (captive / no-internet Wi-Fi): if the network has not
+// answered within NETWORK_TIMEOUT_MS and we have a cached copy, serve that; otherwise keep waiting for the network.
+const NETWORK_TIMEOUT_MS = 3000;
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  event.respondWith(
-    fetch(req, { cache: "no-cache" }).then((res) => {
-      if (res.ok && res.status === 200) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}); }
-      return res;
-    }).catch(() =>
-      caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === "navigate" ? caches.match("index.html") : Response.error()))
-    )
-  );
+  const fromCache = () =>
+    caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === "navigate" ? caches.match("index.html") : undefined));
+  const network = fetch(req, { cache: "no-cache" }).then((res) => {
+    if (res.ok && res.status === 200) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}); }
+    return res;
+  });
+  const timeout = new Promise((resolve) => setTimeout(resolve, NETWORK_TIMEOUT_MS)).then(() => fromCache())
+    .then((hit) => hit || network);                       // nothing cached: wait for the network after all
+  const failed = network.catch(() => fromCache().then((hit) => hit || Response.error()));
+  event.respondWith(Promise.race([failed, timeout.catch(() => fromCache().then((hit) => hit || Response.error()))]));
 });

@@ -16,7 +16,7 @@ import { h, mascotImg, setMascot, starsRow, confirmDialog } from "./ui.js";
 const LESSON_SIZE = 8;
 const PRAISE = ["Great job!", "Awesome!", "Nice one!", "Brilliant!", "You got it!", "Super!"];
 // Kind titles for the wrong-move sheet (never scolding).
-const CHEER = ["Not quite!", "Oops!", "Good try!", "Hmm, let's look again"];
+const CHEER = ["Not quite!", "Oops!", "Good try!", "Hmm, let's look again…"];
 const PIECE_VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9 };   // points floated up on a capture
 const MAX_COMBO_STEP = 7;                              // correct chime rises a semitone per combo step, up to this
 const BLACK_INTRO = "This time you play Black! Your pieces are at the bottom.";
@@ -31,7 +31,7 @@ const moveKey = (m) => m.from + m.to + (m.promotion || "");
  * Validate a puzzle once and resolve its solution / wrong-move SANs against its position.
  * Returns { puzzle, solKeys:Set, wrong:Map(key -> text), mate } or null (and logs) if it is unusable.
  */
-function preparePuzzle(puzzle) {
+function preparePuzzle(puzzle, srcLesson) {
   const id = puzzle && puzzle.id;
   let fen;
   try { fen = new Chess(puzzle.fen).fen(); } catch (err) { console.error(`[puzzle ${id}] bad FEN, skipping:`, err && err.message); return null; }
@@ -57,13 +57,17 @@ function preparePuzzle(puzzle) {
   }
   // "every solution is a capture" lets us give truthful generic feedback to a non-capturing wrong move
   const allCapture = [...(puzzle.solutions || [])].every((sn) => { try { return !!new Chess(fen).move(sn).captured; } catch { return false; } });
-  return { puzzle, solKeys, wrong, mate: allMate, allCapture, turn: new Chess(fen).turn() };
+  return { puzzle, lesson: srcLesson, solKeys, wrong, mate: allMate, allCapture, turn: new Chess(fen).turn() };
 }
 
 /** All puzzles a lesson (or unit challenge) can draw from. */
 export function puzzlePool(lesson, unit) {
-  if (lesson.review) return unit.lessons.filter((l) => !l.review).flatMap((l) => l.puzzles || []);
-  return lesson.puzzles || [];
+  return poolWithSource(lesson, unit).map((e) => e.puzzle);
+}
+/** Pool entries { puzzle, src } where `src` is the lesson a puzzle belongs to (matters for Unit Challenges). */
+function poolWithSource(lesson, unit) {
+  const lessons = lesson.review ? unit.lessons.filter((l) => !l.review) : [lesson];
+  return lessons.flatMap((l) => (l.puzzles || []).map((puzzle) => ({ puzzle, src: l })));
 }
 
 // ------------------------------------------------------------------ teach cards
@@ -100,7 +104,7 @@ export function showTeach(cards, { unit, label = "", closable = false, onDone = 
       const holder = h("div", { class: "teach-board" });
       card.appendChild(holder);
       const b = createBoard(holder, { interactive: false });
-      b.setPosition(c.fen);
+      b.setPosition(c.fen, c.orientation || "w");      // teach boards show White's view unless a card says "b"
       b.setHighlights(c.highlights || []);
       b.setArrows(c.arrows || []);              // [from, to] or [from, to, "red"|"green"|"blue"]
       b.setLabels(c.labels || {});              // e.g. { a2: "1", b2: "3" } value badges
@@ -123,18 +127,23 @@ export function showTeach(cards, { unit, label = "", closable = false, onDone = 
  * callbacks.onExit(result|null): result is null if quit, else { stars, accuracy, ... } after Continue.
  */
 export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false }) {
-  // Gentle start: the first puzzle is always the lesson's first (easy, White-to-move) puzzle; the rest are
-  // shuffled, and the 2nd slot is never a Black-to-move puzzle. Unusable puzzles (bad FEN / solution) are skipped.
-  const usable = puzzlePool(lesson, unit).map(preparePuzzle).filter(Boolean);
-  const firstIdx = Math.max(0, usable.findIndex((i) => i.turn === "w"));
-  const first = usable[firstIdx];
+  // Gentle start: the first puzzle is the lesson's first White-to-move puzzle (authors put an easy one first);
+  // in a Unit Challenge it is a random White-to-move one. The rest are shuffled and Black-to-move puzzles are
+  // kept out of the first slots (slots 1-2; in the very first lesson, 1-4). Unusable puzzles are skipped.
+  const usable = poolWithSource(lesson, unit).map((e) => preparePuzzle(e.puzzle, e.src)).filter(Boolean);
+  const whites = usable.filter((i) => i.turn === "w");
+  const first = lesson.review && whites.length ? pick(whites) : (whites[0] || usable[0]);
   const rest = shuffle(usable.filter((i) => i !== first));
-  const chosen = rest.slice(0, LESSON_SIZE - 1);
-  if (chosen.length && chosen[0].turn === "b") {
-    const j = rest.findIndex((i) => i.turn === "w");          // swap a White puzzle into slot 2 if one exists
-    if (j > 0) { const t = chosen[0]; chosen[0] = rest[j]; if (j < chosen.length) chosen[j] = t; }
+  const pool = first ? [first, ...rest.slice(0, LESSON_SIZE - 1)] : [];
+  const spare = rest.slice(LESSON_SIZE - 1);              // not drawn, but can stand in for a Black puzzle
+  const calm = lesson.id === "u1-l1" ? 4 : 2;
+  for (let k = 1; k < Math.min(calm, pool.length); k++) {
+    if (pool[k].turn !== "b") continue;
+    let j = pool.findIndex((x, idx) => idx > k && x.turn === "w");
+    if (j > 0) { [pool[k], pool[j]] = [pool[j], pool[k]]; continue; }
+    j = spare.findIndex((x) => x.turn === "w");
+    if (j >= 0) { const t = pool[k]; pool[k] = spare[j]; spare[j] = t; }
   }
-  const pool = first ? [first, ...chosen] : [];
   store.setFlag("welcomed");     // starting any lesson dismisses the first-run welcome
   const total = pool.length;
   let queue = pool.map((info) => ({ puzzle: info.puzzle, info, retry: false }));
@@ -216,13 +225,13 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     turnIcon.src = `assets/pieces/${turn === "w" ? "wK" : "bK"}.svg`;     // your own king
     turnLabel.textContent = turn === "w" ? "You play White" : "You play Black";
     clearTimeout(noteTimer); restoreText = null;
-    setBubble(p.prompt || lesson.prompt || "Find the best move!");
+    setBubble(p.prompt || (current.info.lesson && current.info.lesson.prompt) || lesson.prompt || "Find the best move!");
     board.setHighlights(p.highlights || []);          // optional per-puzzle markers (e.g. the threatened piece)
     board.setArrows(p.arrows || []);
     // First Black-to-move puzzle ever: a one-time friendly heads-up.
     if (turn === "b" && !store.getFlag("blackIntro")) {
       store.setFlag("blackIntro");
-      setNote(BLACK_INTRO);
+      setNote(BLACK_INTRO, true);                   // inline, inside Pip's bubble (the bottom is hidden by the sheet)
       turnChip.classList.add("attn");
     }
     retryBadge.classList.toggle("hidden", !current.retry);
@@ -236,7 +245,7 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
 
   function setHintUsed(used) { hintBtn.classList.toggle("used", used); hintLabel.textContent = used ? "Hint ✓" : "Hint"; }
   function setBubble(text) { bubbleText.textContent = text; bubbleText.classList.toggle("long", text.length > 70); bubbleNote.classList.add("hidden"); }
-  function setNote(text) { bubbleNote.textContent = text; bubbleNote.classList.remove("hidden"); }
+  function setNote(text, inline = false) { bubbleNote.textContent = text; bubbleNote.classList.toggle("inline", inline); bubbleNote.classList.remove("hidden"); }
 
   function updateProgress() {
     const prev = shown;
@@ -266,6 +275,7 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     combo = clean ? combo + 1 : 0;
     later(() => play("correct", { step: Math.min(Math.max(combo - 1, 0), MAX_COMBO_STEP) }), 150);
     setMascot(mascot, "happy");
+    board.setHighlights([]);                               // hint / puzzle markers are done once the move lands
     done++;
     updateProgress();
     // Captures float their point value up from the captured square.
@@ -273,6 +283,8 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     if (worth) later(() => board.floatText(move.to, `+${worth}`), 120);
     // Show the sheet once the piece has landed.
     later(() => {
+      // payoff: optional green follow-up arrows (e.g. the fork's next captures) while the sheet is open
+      if (p.after && p.after.length) board.setArrows(p.after.map((a) => [a[0], a[1], a[2] || "green"]));
       sheetChip.classList.toggle("hidden", combo < 3);
       sheetChip.textContent = `🔥 ${combo} in a row!`;
       showSheet("good", current.retry ? "Got it this time!" : pick(PRAISE), p.explain || "", "Continue", next);
@@ -294,8 +306,12 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     // Explanation priority: tailored puzzle text -> automatic feedback -> generic.
     let msg = info.wrong.get(moveKey(move)) || null;
     if (!msg) msg = explainWrongMove(p.fen, move.san, { mateLesson: info.mate });
+    // then the lesson's own fallback (+ the hint), then the capture-lesson line, then just the hint
+    const hintPart = p.hint ? "Hint: " + p.hint : "";
+    const lessonFb = (info.lesson && info.lesson.wrongFallback) || lesson.wrongFallback;
+    if (!msg && lessonFb) msg = lessonFb + (hintPart ? " " + hintPart : "");
     if (!msg && info.allCapture && !move.captured) msg = "That move doesn't capture anything. Look for a capture!";
-    if (!msg) msg = p.hint ? "Hint: " + p.hint : "Take another look at the board.";
+    if (!msg) msg = hintPart || "Take another look at the board.";
 
     // Re-queue at the end: each missed puzzle is re-shown at most once.
     if (!requeued.has(p)) {
@@ -319,6 +335,7 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
 
   function next() {
     if (!alive) return;
+    board.setArrows([]);
     queue.shift();
     if (queue.length === 0) return finish();
     showPuzzle();
@@ -425,8 +442,9 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     mount.appendChild(h("div", { class: "screen complete", style: { "--unit": unit.color } },
       h("div", { class: "complete-inner" },
         mascotImg("cheer", "complete-mascot bounce"),
-        h("h1", {}, lesson.review ? "Unit Challenge — done!" : `${lesson.title} — done!`),
-        h("p", { class: "complete-line" }, line),
+        // Finishing a Unit Challenge is the "unit complete" moment; ordinary lessons show their name.
+        h("h1", {}, lesson.review ? `Unit ${(/^u(\d+)/.exec(unit.id) || [])[1] || ""} complete!`.replace("Unit  ", "Unit ") : `${lesson.title} — done!`),
+        h("p", { class: "complete-line" }, lesson.review ? `${unit.title} mastered!` : line),
         starsEl,
         stars < 3 && h("p", { class: "complete-soft" }, "Play again for 3 ★"),
         h("div", { class: "stat-row" },

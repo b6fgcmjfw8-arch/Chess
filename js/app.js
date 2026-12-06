@@ -13,11 +13,12 @@ const WIGGLE = [0, -22, 0, 22];
 const ROW_H = 205;      // vertical distance between nodes (leaves room for the title + earned stars)
 
 // Node icons by lesson id (a lesson can override with `icon: "wQ"` or `icon: "trophy"` in its data).
+// A value is a piece code ("wQ"), "trophy", or any emoji. Chosen so no two lessons in a unit look alike.
 const DEFAULT_ICONS = {
-  "u1-l1": "wP", "u1-l2": "wR", "u1-l3": "wN",
-  "u2-l1": "wN", "u2-l2": "wB", "u2-l3": "wQ",
+  "u1-l1": "wP", "u1-l2": "wR", "u1-l3": "⚖️",
+  "u2-l1": "🏃", "u2-l2": "🛡️", "u2-l3": "👑",
   "u3-l1": "wQ", "u3-l2": "wR", "u3-l3": "wK",
-  "u4-l1": "wN", "u4-l2": "wB", "u4-l3": "wR",
+  "u4-l1": "wN", "u4-l2": "📌", "u4-l3": "🍢",
 };
 // Unit banner pieces (a unit can override with `icon: "wQ"`): pawn, rook, king (checkmate), knight (forks).
 const UNIT_ICONS = { u1: "wP", u2: "wR", u3: "wK", u4: "wN" };
@@ -103,7 +104,8 @@ function showMap({ justCompleted = null, unlocked = false } = {}) {
   const flat = computeStates();
   const byLesson = new Map(flat.map((f) => [f.lesson.id, f]));
   const streak = store.getStreak();
-  const welcome = store.isFirstRun();        // very first launch: Pip greets the player
+  const welcome = store.isFirstRun();
+  const allDone = flat.length > 0 && flat.every((f) => f.result);   // every lesson completed at least once        // very first launch: Pip greets the player
 
   const muteBtn = h("button", { class: "icon-btn", "aria-label": "Toggle sound", onclick: () => { setMuted(!isMuted()); syncMute(); play("tap"); } });
   const syncMute = () => { muteBtn.textContent = isMuted() ? "🔇" : "🔊"; };
@@ -162,7 +164,8 @@ function showMap({ justCompleted = null, unlocked = false } = {}) {
     });
     inner.appendChild(unitEl);
   });
-  inner.appendChild(h("div", { class: "map-end" }, mascotImg("happy", "end-mascot"), h("p", {}, "More lessons coming soon!")));
+  inner.appendChild(h("div", { class: "map-end" }, mascotImg(allDone ? "cheer" : "happy", "end-mascot"),
+    h("p", {}, allDone ? "You finished every unit! Replay lessons for 3 ★" : "More lessons coming soon!")));
 
   const screen = h("div", { class: "screen map-screen" }, header, path);
   swap(screen);
@@ -203,6 +206,7 @@ function nodeFace(item, i, state) {
   if (state === "soon") return h("span", { class: "node-emoji" }, "🚧");
   const icon = lessonIcon(lesson, i);
   if (icon === "trophy") return h("span", { class: "node-emoji" }, "🏆");
+  if (!/^[wb][KQRBNP]$/.test(icon)) return h("span", { class: "node-emoji" }, icon);      // emoji icon
   return h("img", { class: "node-piece", src: `assets/pieces/${icon}.svg`, alt: "" });
 }
 

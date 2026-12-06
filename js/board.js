@@ -135,6 +135,10 @@ export function createBoard(container, options = {}) {
   // ---------- arrows ----------
   function renderArrows() {
     arrowSvg.textContent = "";
+    // One group with the opacity, so where two arrows overlap they don't darken each other.
+    const group = document.createElementNS(SVG_NS, "g");
+    group.setAttribute("opacity", "0.92");
+    arrowSvg.appendChild(group);
     for (const [from, to, color] of arrows) {
       const [x1, y1] = toXY(from).map((v) => v + 0.5);
       const [x2, y2] = toXY(to).map((v) => v + 0.5);
@@ -152,7 +156,7 @@ export function createBoard(container, options = {}) {
       const tip = document.createElementNS(SVG_NS, "polygon");
       tip.setAttribute("points", `${ex},${ey} ${bx + nx * 0.27},${by + ny * 0.27} ${bx - nx * 0.27},${by - ny * 0.27}`);
       tip.setAttribute("class", "arrow-head" + tone);
-      arrowSvg.append(line, tip);
+      group.append(line, tip);
     }
   }
 
@@ -166,7 +170,8 @@ export function createBoard(container, options = {}) {
       cell.className = "label-cell";
       cell.style.left = `${c * 12.5}%`; cell.style.top = `${r * 12.5}%`;
       const b = document.createElement("b");
-      b.textContent = text;
+      b.textContent = /^(x|✕)$/i.test(String(text)) ? "✕" : text;
+      if (b.textContent === "✕") b.className = "no";       // "x" = a red "don't" mark instead of a value badge
       cell.appendChild(b);
       labelLayer.appendChild(cell);
     }
