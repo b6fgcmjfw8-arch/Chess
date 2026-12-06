@@ -8,10 +8,11 @@ export default {
       "id": "u3-l1",
       "title": "Queen Mates",
       "prompt": "Find checkmate in one move!",
+      "wrongFallback": "That isn't checkmate. Find a check with no escape.",
       "teach": [
         {
           "title": "What is checkmate?",
-          "text": "Checkmate needs three things: the king is in check, it has no safe square to run to, and you can't block or capture the attacker.",
+          "text": "Checkmate needs three things: the king is in check, it has no safe square to run to, and nothing can block or capture the attacker.",
           "fen": "k7/1Q6/2K5/8/8/8/8/8 b - - 0 1",
           "highlights": [
             "a8"
@@ -176,6 +177,7 @@ export default {
       "id": "u3-l2",
       "title": "Back-Rank Mates",
       "prompt": "Find checkmate in one move!",
+      "wrongFallback": "That isn't checkmate. Find a check with no escape.",
       "teach": [
         {
           "title": "The back-rank mate",
@@ -340,6 +342,7 @@ export default {
       "id": "u3-l3",
       "title": "Mate Mix",
       "prompt": "Find checkmate in one move!",
+      "wrongFallback": "That isn't checkmate. Find a check with no escape.",
       "teach": [
         {
           "title": "Check every check",
