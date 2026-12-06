@@ -12,11 +12,15 @@ export default {
         {
           "title": "What is a fork?",
           "text": "A fork is when one piece attacks two things at the same time. Your opponent can only save one, so you take the other!",
-          "fen": "r3r1k1/8/8/1N6/8/8/8/6K1 w - - 0 1",
+          "fen": "r5k1/6pp/4b3/1N6/8/7P/5PPK/8 w - - 0 1",
           "highlights": [
             "a8",
-            "e8"
+            "e6"
           ],
+          "labels": {
+            "a8": "5",
+            "e6": "3"
+          },
           "arrows": [
             [
               "b5",
@@ -48,7 +52,7 @@ export default {
             "Nf7+"
           ],
           "hint": "Can your knight check the king and attack the queen at the same time?",
-          "explain": "Nf7+ is a fork! It checks the king on h8 and attacks the queen on d8. The king must move, then you take the queen: 9 points!",
+          "explain": "Knight to f7 is a fork! It checks the king and attacks the queen. The king moves, then you take the queen: 9 points!",
           "wrong": {
             "Ng6+": "That is check, but the pawn on h7 just takes your knight."
           }
@@ -60,21 +64,22 @@ export default {
             "Nc7+"
           ],
           "hint": "Find a square where your knight checks the king and also attacks a rook.",
-          "explain": "Nc7+ forks the king and the rook on a8! The king must move, then you take the rook: 5 points.",
+          "explain": "Knight to c7 checks the king and attacks the rook on a8. The king must move, then you take the rook: 5 points.",
           "wrong": {
-            "Nxa7": "You grab a pawn, but the rook on a8 takes your knight."
+            "Nxa7": "You grab a pawn, but the rook on a8 takes your knight.",
+            "Nd6+": "Check, but the knight doesn't attack anything big."
           }
         },
         {
           "id": "u4-l1-03",
-          "fen": "r3k3/pp3ppp/8/8/1n6/8/PP3PPP/R3K3 b - - 0 1",
+          "fen": "6k1/pp3ppp/8/6n1/8/8/PP1R1P1P/6K1 b - - 0 1",
           "solutions": [
-            "Nc2+"
+            "Nf3+"
           ],
-          "hint": "Your knight can attack the king and a rook at the same time.",
-          "explain": "Nc2+ forks the king on e1 and the rook on a1! White must move the king, then you take the rook: 5 points.",
+          "hint": "Which knight jump checks the king AND hits the rook on d2?",
+          "explain": "Your knight jumps to f3 with check and also attacks the rook on d2! The king moves, then you take the rook: 5 points.",
           "wrong": {
-            "Nxa2": "You win a pawn, but the rook on a1 takes your knight."
+            "Nh3+": "Check, but nothing else is attacked - the king just steps away."
           }
         },
         {
@@ -84,7 +89,7 @@ export default {
             "d5"
           ],
           "hint": "Pawns can fork too! Which pawn move attacks two pieces?",
-          "explain": "Even a little pawn can fork! The pawn on d5 attacks the knight on c6 and the rook on e6. Black can only save one, so you take the other.",
+          "explain": "Even a little pawn can fork! The pawn on d5 attacks the knight and the rook. Black saves one, and you take the other.",
           "wrong": {
             "Bh6": "The pawn on g7 takes your bishop for free."
           }
@@ -96,9 +101,9 @@ export default {
             "Qd5+"
           ],
           "hint": "Can your queen check the king and attack the rook on a8 at the same time?",
-          "explain": "Qd5+ is a fork! It checks the king and attacks the rook on a8. The king must move, then you take the rook: 5 points.",
+          "explain": "Queen to d5 checks the king and attacks the rook on a8. The king moves, then you take the rook: 5 points.",
           "wrong": {
-            "Qxg7+": "The king just takes your queen on g7. Nothing guards that pawn's square for you."
+            "Qxg7+": "The king takes your queen - nothing of yours protects g7!"
           }
         },
         {
@@ -108,21 +113,21 @@ export default {
             "Nf2+"
           ],
           "hint": "Look at the white king on h1 and the queen on d1. One knight jump hits both!",
-          "explain": "Nf2+ forks the king and the queen! White must move the king, then you take the queen: 9 points!",
+          "explain": "Your knight jumps to f2 with check and attacks the queen on d1! The king moves, then you take the queen: 9 points!",
           "wrong": {
             "Nc3": "The pawn on b2 takes your knight."
           }
         },
         {
           "id": "u4-l1-07",
-          "fen": "r5k1/5ppp/4r3/1N6/8/8/PP3PPP/3R2K1 w - - 0 1",
+          "fen": "4k3/pp3ppp/8/8/r7/8/PP2BPPP/6K1 w - - 0 1",
           "solutions": [
-            "Nc7"
+            "Bb5+"
           ],
-          "hint": "Both black rooks are on squares a knight can reach in one jump from c7.",
-          "explain": "Nc7 forks the two rooks! Black can only save one of them, so you win a rook: 5 points.",
+          "hint": "Can your bishop check the king and attack the rook on a4 as well?",
+          "explain": "Bishop to b5 checks the king and attacks the rook on a4. The king must move, then you take the rook: 5 points.",
           "wrong": {
-            "Nd6": "The rook on e6 takes your knight."
+            "Bc4": "The rook on a4 takes your bishop."
           }
         },
         {
@@ -132,7 +137,7 @@ export default {
             "Ne7+"
           ],
           "hint": "Can your knight give check and attack the black queen too?",
-          "explain": "Ne7+ is a royal fork! It checks the king and attacks the queen on c6. The king must move, then you take the queen: 9 points!",
+          "explain": "Knight to e7 checks the king and attacks the queen on c6. The king moves, then you win the queen (9) for your knight (3)!",
           "wrong": {
             "Nh6+": "That is check, but the pawn on g7 takes your knight."
           }
@@ -144,7 +149,7 @@ export default {
             "Ne2+"
           ],
           "hint": "Find the knight jump that checks the king and attacks the queen.",
-          "explain": "Ne2+ forks the king on g1 and the queen on c3! White must move the king, then you take the queen: 9 points!",
+          "explain": "Your knight jumps to e2 with check and attacks the queen on c3. The king moves, then you win the queen (9) for your knight (3)!",
           "wrong": {
             "Nxg2": "The king takes your knight on g2."
           }
@@ -156,9 +161,9 @@ export default {
             "Rd5"
           ],
           "hint": "Rooks can fork along a row. Which square sees both the bishop and the knight?",
-          "explain": "Rd5 is a fork! The rook attacks the bishop on a5 and the knight on g5 at the same time. Black can only save one, so you win the other: 3 points.",
+          "explain": "Your rook goes to d5 and attacks the bishop on a5 and the knight on g5. Black can only save one, so you win 3 points.",
           "wrong": {
-            "Rd8+": "That is check, but the bishop on a5 just blocks on d8."
+            "Rd8+": "That is check, but the bishop on a5 takes your rook on d8."
           }
         }
       ]
@@ -180,6 +185,30 @@ export default {
             [
               "b5",
               "d7"
+            ],
+            [
+              "d7",
+              "f6",
+              "red"
+            ]
+          ]
+        },
+        {
+          "title": "Pin a big piece with a small one",
+          "text": "The queen can only take your bishop, and then your pawn takes her. That is 9 points for 3!",
+          "fen": "4k3/3q4/8/1B6/P7/8/8/6K1 w - - 0 1",
+          "highlights": [
+            "d7",
+            "e8"
+          ],
+          "labels": {
+            "d7": "9",
+            "b5": "3"
+          },
+          "arrows": [
+            [
+              "a4",
+              "b5"
             ]
           ]
         },
@@ -195,6 +224,11 @@ export default {
             [
               "d4",
               "e5"
+            ],
+            [
+              "e5",
+              "c4",
+              "red"
             ]
           ]
         }
@@ -207,7 +241,7 @@ export default {
             "Bb5"
           ],
           "hint": "Put your bishop where the queen is stuck in front of the king.",
-          "explain": "Bb5 pins the queen to the king! She cannot leave the line. If she takes your bishop, the pawn on a4 takes her back. You win the queen (9) for a bishop (3).",
+          "explain": "Your bishop pins the queen to the king! If she takes it, the a4 pawn takes her: you win 9 points for 3.",
           "wrong": {
             "Bg4": "The bishop on g4 attacks the queen, but nothing guards it, so the queen just takes it."
           }
@@ -219,7 +253,7 @@ export default {
             "Re1"
           ],
           "hint": "Put a rook on the same file as the queen and the king.",
-          "explain": "Re1 pins the queen to the king! If she takes your rook, your king takes her back. You win the queen (9) for a rook (5)."
+          "explain": "Your rook pins the queen to the king! If she takes it, your king takes her back: you win 9 points for 5."
         },
         {
           "id": "u4-l2-03",
@@ -228,7 +262,7 @@ export default {
             "Bb4"
           ],
           "hint": "Which diagonal leads from your bishop to the white queen, with the king right behind her?",
-          "explain": "Bb4 pins the queen to the king! If she takes your bishop, the pawn on a5 takes her. You win the queen (9) for a bishop (3).",
+          "explain": "Your bishop pins the queen to the king! If she takes it, your a5 pawn takes her: you win 9 points for 3.",
           "wrong": {
             "Bg5": "That attacks the queen, but nothing guards your bishop, so the queen just takes it."
           }
@@ -240,7 +274,7 @@ export default {
             "Bb5"
           ],
           "hint": "Which square lines up the rook on d7 with the king on e8?",
-          "explain": "Bb5 pins the rook to the king, so it cannot move at all! Your rook and bishop both attack it, and only the king guards it. You will win the rook: 5 points.",
+          "explain": "Your bishop pins the rook, so it can't move. You attack it twice and the king can't take back: you win 5 points.",
           "wrong": {
             "Rxd7": "The king takes your rook right back. That is just an even trade."
           }
@@ -252,7 +286,7 @@ export default {
             "Bc4"
           ],
           "hint": "Which square on the diagonal pins the queen to the king?",
-          "explain": "Bc4 pins the queen to the king! If she takes your bishop, the pawn on b3 takes her. You win the queen (9) for a bishop (3)."
+          "explain": "Your bishop pins the queen to the king! If she takes it, the b3 pawn takes her: you win 9 points for 3."
         },
         {
           "id": "u4-l2-06",
@@ -261,7 +295,7 @@ export default {
             "d4"
           ],
           "hint": "The knight on c3 is pinned and cannot move. Can a pawn attack it?",
-          "explain": "The knight on c3 is pinned to the king, so it is stuck. Your pawn on d4 attacks it, so you win a knight (3) for a pawn (1)!",
+          "explain": "The pinned knight can't move, and your pawn attacks it. You win the knight - 3 points!",
           "wrong": {
             "Bxc3+": "That just trades your bishop for the knight. The knight is stuck, so attack it with a pawn instead!"
           }
@@ -273,19 +307,19 @@ export default {
             "d4"
           ],
           "hint": "The knight on e5 is pinned by your rook and cannot run away. Attack it!",
-          "explain": "The knight on e5 is pinned to the king, so it is stuck. d4 attacks it with a pawn, and you win the knight: 3 points!",
+          "explain": "The pinned knight can't run, and your pawn attacks it. You win a knight (3) for a pawn (1)!",
           "wrong": {
             "Rxe5+": "The pawn on d6 takes your rook. You would lose 5 points for 3."
           }
         },
         {
           "id": "u4-l2-08",
-          "fen": "r7/pp1k1ppp/8/8/8/4Q3/PPP2PPP/4K3 b - - 0 1",
+          "fen": "r7/pp1k1ppp/8/8/8/4Q3/PP3PPP/4K3 b - - 0 1",
           "solutions": [
             "Re8"
           ],
           "hint": "Put your rook on the file where the white queen is stuck in front of the king.",
-          "explain": "Re8 pins the queen to the king! If she takes your rook, your king takes her back. You win the queen (9) for a rook (5)."
+          "explain": "Your rook pins the queen to the king! If she takes it, your king takes her back: you win 9 points for 5."
         },
         {
           "id": "u4-l2-09",
@@ -294,21 +328,21 @@ export default {
             "Bg5"
           ],
           "hint": "Which diagonal has the queen and the king lined up?",
-          "explain": "Bg5 pins the queen to the king! If she takes your bishop, the pawn on h4 takes her. You win the queen (9) for a bishop (3).",
+          "explain": "Your bishop pins the queen to the king! If she takes it, the h4 pawn takes her: you win 9 points for 3.",
           "wrong": {
             "Bh6": "The pawn on g7 takes your bishop for free."
           }
         },
         {
           "id": "u4-l2-10",
-          "fen": "4kb1r/p2n1pp1/8/8/8/8/PP2BPPP/3R2K1 w - - 0 1",
+          "fen": "5r1k/pp5p/5n2/8/6P1/8/PB3P1P/R5K1 w - - 0 1",
           "solutions": [
-            "Bb5"
+            "g5"
           ],
-          "hint": "The knight on d7 is guarded only by the king. Pin it, then it is attacked twice!",
-          "explain": "Bb5 pins the knight to the king, so it cannot move. Your rook and bishop both attack it, and only the king guards it. You will win the knight: 3 points!",
+          "hint": "The knight on f6 is pinned and cannot move. Can a pawn attack it?",
+          "explain": "The knight on f6 is pinned to the king, so it can't move. Your pawn attacks it, and you win the knight - 3 points!",
           "wrong": {
-            "Rxd7": "The king takes your rook. You would lose 5 points for 3."
+            "Bxf6+": "That just trades your bishop for the knight - the rook takes back."
           }
         }
       ]
@@ -321,15 +355,19 @@ export default {
         {
           "title": "What is a skewer?",
           "text": "A skewer is a pin in reverse. You attack a big piece (often the king, with check). It must move away, and then you take the piece standing behind it!",
-          "fen": "4r3/3k4/8/8/8/8/4B3/4K3 w - - 0 1",
+          "fen": "6r1/8/4k3/8/8/8/4B3/5K2 w - - 0 1",
           "highlights": [
-            "d7",
-            "e8"
+            "e6",
+            "g8"
           ],
           "arrows": [
             [
               "e2",
-              "b5"
+              "c4"
+            ],
+            [
+              "c4",
+              "g8"
             ]
           ]
         }
@@ -342,7 +380,7 @@ export default {
             "Rd1+"
           ],
           "hint": "Check the king so that his rook is lined up behind him on the same file.",
-          "explain": "Rd1+ is a skewer! The king must step aside, and then you take the rook on d8: 5 points."
+          "explain": "Your rook checks along the file. The king must step aside, and then you take the rook on d8: 5 points."
         },
         {
           "id": "u4-l3-02",
@@ -351,7 +389,7 @@ export default {
             "Ra4+"
           ],
           "hint": "Check the king along the 4th row. Is a rook standing behind him?",
-          "explain": "Ra4+ is a skewer! The king must step aside, and then you take the rook on h4: 5 points.",
+          "explain": "Your rook checks along the 4th row. The king must step aside, and then you take the rook on h4: 5 points.",
           "wrong": {
             "Rd3+": "The king just takes your rook."
           }
@@ -363,7 +401,7 @@ export default {
             "Ra1+"
           ],
           "hint": "Check the white king so that his rook on h1 is lined up behind him.",
-          "explain": "Ra1+ is a skewer! The king must step aside, and then you take the rook on h1: 5 points.",
+          "explain": "Your rook checks along the first row. The king must step aside, and then you take the rook on h1: 5 points.",
           "wrong": {
             "Rd8+": "That is check, but nothing is behind the king, so you win nothing."
           }
@@ -375,7 +413,7 @@ export default {
             "Rh8+"
           ],
           "hint": "The black queen is far away on the 8th row. Can your rook check the king along that row?",
-          "explain": "Rh8+ is a skewer! The king must step aside, and then you take the queen on b8: 9 points!",
+          "explain": "Your rook checks along the 8th row. The king must step aside, and then you take the queen on b8: 9 points!",
           "wrong": {
             "Rh7": "That does not check the king, so the queen is not in danger."
           }
@@ -387,7 +425,7 @@ export default {
             "Bg4+"
           ],
           "hint": "Check the king so that his queen is lined up behind him.",
-          "explain": "Bg4+ is a skewer! The king must step aside, and then your bishop takes the queen on c8. Even if the king takes back, you win 9 points for 3.",
+          "explain": "Check! The king must move, then you take the queen on c8. Even if the king takes back, you win 9 points for 3.",
           "wrong": {
             "Bb5+": "That is check, but no piece is behind the king on that line."
           }
@@ -399,19 +437,22 @@ export default {
             "Bg4+"
           ],
           "hint": "Check the white king so that his queen is lined up behind him.",
-          "explain": "Bg4+ is a skewer! The king must step aside, and then you take the queen on d1. Even if the king takes back, you win 9 points for 3.",
+          "explain": "Bishop checks, the king steps aside, and you take the queen on d1. The king can't take back: your queen guards d1. 9 points!",
           "wrong": {
             "Bb5+": "That is check, but the king just steps aside and nothing is behind him."
           }
         },
         {
           "id": "u4-l3-07",
-          "fen": "3q4/pp3ppp/8/3k4/8/8/PP3PPP/Q5K1 w - - 0 1",
+          "fen": "r7/p3bppp/1pk5/8/8/8/PP3PPP/3Q2K1 w - - 0 1",
           "solutions": [
-            "Qd1+"
+            "Qf3+"
           ],
-          "hint": "Check the king so that his queen is lined up behind him.",
-          "explain": "Qd1+ is a skewer! The king must step aside, and then you take the queen on d8: 9 points!"
+          "hint": "Check the king along the diagonal. Is a rook hiding behind him?",
+          "explain": "Your queen checks along the diagonal. The king must step aside, and then you take the rook on a8: 5 points.",
+          "wrong": {
+            "Qa4+": "Check, but Black just blocks with b5."
+          }
         },
         {
           "id": "u4-l3-08",
@@ -420,7 +461,7 @@ export default {
             "Bf4+"
           ],
           "hint": "Look along the diagonal: the king is in front and a rook is behind him.",
-          "explain": "Bf4+ is a skewer! The king must step aside, and then you take the rook on b8: 5 points.",
+          "explain": "Your bishop checks along the diagonal. The king must step aside, and then you take the rook on b8: 5 points.",
           "wrong": {
             "Bc5+": "The king takes your bishop on c5."
           }
@@ -432,7 +473,7 @@ export default {
             "Bb7+"
           ],
           "hint": "Look along the long diagonal: the white king is in front and a rook is behind him.",
-          "explain": "Bb7+ is a skewer! The king must step aside, and then you take the rook on h1: 5 points.",
+          "explain": "Your bishop checks along the long diagonal. The king must step aside, and then you take the rook on h1: 5 points.",
           "wrong": {
             "Bg4+": "The king takes your bishop on g4."
           }
@@ -444,9 +485,10 @@ export default {
             "Re1+"
           ],
           "hint": "Check the king so that his queen is lined up behind him on the same file.",
-          "explain": "Re1+ is a skewer! The king must step aside, and then you take the queen on e8: 9 points!",
+          "explain": "Your rook checks the king with the queen behind him. He steps aside, then you take the queen on e8: 9 points!",
           "wrong": {
-            "Rd5+": "The king takes your rook on d5."
+            "Rd5+": "The king takes your rook on d5.",
+            "f4+": "That pawn gives check, but the king just takes it."
           }
         }
       ]

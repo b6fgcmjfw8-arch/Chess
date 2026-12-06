@@ -67,15 +67,15 @@ export default {
         },
         {
           "id": "u3-l1-03",
-          "fen": "6k1/8/6K1/8/8/8/Q7/8 w - - 0 1",
+          "fen": "6k1/8/6K1/8/8/Q7/8/8 w - - 0 1",
           "solutions": [
             "Qa8#"
           ],
           "hint": "Your king already takes away the squares on the 7th rank. Use the queen to check along the 8th rank.",
           "explain": "Qa8 is check along the whole 8th rank. Your king on g6 covers f7, g7 and h7, so the king has nowhere to go. Checkmate!",
           "wrong": {
-            "Qf7+": "Your king guards f7 so the queen is safe, but the black king escapes to h8.",
-            "Qd5+": "That is check, but the king can step to f8 or h8."
+            "Qf8+": "Nothing guards f8, so the king just takes the queen.",
+            "Qb3+": "That is check, but the king can step to f8 or h8."
           }
         },
         {
