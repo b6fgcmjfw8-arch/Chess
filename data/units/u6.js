@@ -33,7 +33,7 @@ export default {
         {
           "title": "Watch f7",
           "text": "At the start, f7 is guarded only by the king. A bishop and a knight aiming at f7 are dangerous. Watch f2 for your own king too!",
-          "fen": "r1bqkbnr/ppp2ppp/2np4/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 1 4",
+          "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 5 4",
           "highlights": [
             "f7"
           ],
@@ -77,7 +77,8 @@ export default {
           "hint": "Move the knight and your queen on e2 will look straight at Black's king!",
           "explain": "Knight to c6 uncovers a check from your queen and also attacks Black's queen. After the check, you take her!",
           "wrong": {
-            "Nxf7+": "Black's king just takes the knight on f7. Look for a check that also hits the queen."
+            "Nxf7+": "Black's king just takes the knight on f7. Find a knight move the king can't punish that hits the queen.",
+            "Ng6+": "That wins a rook, but there is something bigger! Find the knight move that attacks the queen."
           },
           "after": [
             [
@@ -170,7 +171,7 @@ export default {
           "hint": "Black's rook on a8 is boxed in by its own pieces. Can your queen attack it from far away?",
           "explain": "Your queen attacks the rook on a8 along the long diagonal, and it can't escape! If Black blocks, you take the blocker.",
           "wrong": {
-            "Bxc4": "That takes a pawn back, but Black's rook on a8 is stuck. Can your queen attack it?"
+            "Bxc4": "Careful! Black's pawn on b5 takes your bishop. The rook on a8 is stuck: attack it with your queen!"
           },
           "after": [
             [
@@ -230,6 +231,7 @@ export default {
           "wrong": {
             "Nf6": "That attacks the queen, but she takes on f7: checkmate!",
             "Bc5": "Then White's queen takes on f7, and that is checkmate!",
+            "Ke7": "The king guards f7, but the queen takes it anyway with check, backed by the bishop. Use another piece!",
             "d5": "That blocks the bishop, but it takes your pawn on d5 and aims at f7 again. Guard f7 or block the queen!"
           },
           "after": [
@@ -293,7 +295,7 @@ export default {
         },
         {
           "title": "Breakthrough",
-          "text": "Three pawns against three? Push the middle one! After Black takes, one of your pawns runs free.",
+          "text": "Three pawns against three? Push the middle one! Black takes, you push another, and soon one of your pawns runs free.",
           "fen": "8/3ppp2/8/3PPP2/8/8/8/K6k w - - 0 1",
           "highlights": [
             "e5"
@@ -365,7 +367,7 @@ export default {
             "b6"
           ],
           "hint": "Can you give up one pawn so another one gets a free run?",
-          "explain": "A breakthrough! You give up a pawn, but then one of your pawns has a free run to the last row.",
+          "explain": "A breakthrough! You give up two pawns, one after the other, and your last pawn gets a free run to the last row.",
           "wrong": {
             "a6": "Black pushes the b-pawn one step and your pawns get stuck.",
             "c6": "Black pushes the b-pawn one step and your pawns get stuck."
@@ -497,7 +499,7 @@ export default {
             "g3"
           ],
           "hint": "Give up one pawn so another one can run free!",
-          "explain": "A breakthrough! You give up a pawn, but one of your pawns gets a free run to the last row.",
+          "explain": "A breakthrough! You give up two pawns, one after the other, and your last pawn gets a free run to the last row.",
           "wrong": {
             "f3": "White pushes the g-pawn one step and your pawns get stuck.",
             "h3": "White pushes the g-pawn one step and your pawns get stuck."
@@ -725,7 +727,7 @@ export default {
             "Rb8#"
           ],
           "hint": "Bring your king closer, so the white king runs out of squares.",
-          "hint2": "The white king must be on g8. Check it on the back row!",
+          "hint2": "White's king is on g8 now. Check it on the back row!",
           "step": "White's king had only one move: g8. Now find the mate!",
           "explain": "Your king stepped closer, White's king had to go to g8, and the rook on b8 is checkmate!",
           "wrong": {
