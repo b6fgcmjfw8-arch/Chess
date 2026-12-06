@@ -12,8 +12,7 @@ export default {
         {
           "title": "What are pieces worth?",
           "text": "Every piece has points: Pawn = 1, Knight = 3, Bishop = 3, Rook = 5, Queen = 9. The King is priceless. Never lose him!",
-          "fen": "4k3/8/8/8/8/8/PNBRQ3/4K3 w - - 0 1",
-          "labels": { "a2": "1", "b2": "3", "c2": "3", "d2": "5", "e2": "9" },
+          "fen": "6k1/8/8/8/8/8/PNBRQ3/4K3 w - - 0 1",
           "highlights": [
             "a2",
             "b2",
@@ -155,9 +154,8 @@ export default {
       teach: [
         {
           "title": "Grab the biggest!",
-          "text": "Sometimes you can capture more than one thing. Take the one worth the most points, as long as it is safe! Here the bishop can take a rook (5) or a pawn (1).",
+          "text": "Sometimes you can capture more than one thing. Take the one worth the most points, as long as it is safe! Here the rook (5) is free, but the pawn (1) is guarded by the rook.",
           "fen": "4k3/p5r1/8/8/3B4/8/8/4K3 w - - 0 1",
-          "labels": { "g7": "5", "a7": "1" },
           "highlights": [
             "g7"
           ],
@@ -168,7 +166,8 @@ export default {
             ],
             [
               "d4",
-              "a7"
+              "a7",
+              "red"
             ]
           ]
         }
@@ -232,7 +231,7 @@ export default {
           "hint": "Two black pieces are free to take. Which one is worth more?",
           "explain": "Both were free, but a rook (5) beats a knight (3). And it gave check!",
           "wrong": {
-            "Qxb4": "That knight is worth 3, but the rook on a8 is worth 5, and it's free too!"
+            "Qxb4": "That knight is worth 3, but the rook on a8 is worth 5, and it's free too! Black could also checkmate you!"
           }
         },
         {
@@ -268,7 +267,7 @@ export default {
           "hint": "Your knight can take a bishop or something much bigger.",
           "explain": "Your knight could take a bishop (3) or a queen (9). Nothing guarded the queen, so you won 9 points!",
           "wrong": {
-            "Nxb6": "A bishop is worth 3, but the queen on f4 is worth 9. Take the queen!"
+            "Nxb6": "A bishop is worth 3, but the queen on f4 is worth 9. Take the queen! Black could also checkmate you!"
           }
         },
         {
@@ -320,7 +319,7 @@ export default {
         },
         {
           "title": "Watch out for bad trades",
-          "text": "A queen (9) taking a guarded pawn (1) is terrible: you win 1 and lose 9! Only take a guarded piece if it is worth MORE than the piece you could lose.",
+          "text": "A queen (9) taking a guarded pawn (1) is terrible: you win 1 and lose 9! Taking a guarded piece is only good if it is worth MORE than the piece you use, or the same for an even swap.",
           "fen": "6k1/5p2/4p3/3p4/8/8/8/3Q2K1 w - - 0 1",
           "highlights": [
             "d5",
@@ -375,7 +374,7 @@ export default {
           "hint": "Count it up: what do you take, and what can they take back?",
           "explain": "The queen on d5 was guarded by the pawn on c6 and the bishop on e6, but your rook (5) took a queen (9). That's 4 points ahead!",
           "wrong": {
-            "Rxe6": "The bishop on e6 is guarded by the pawn on f7. You'd trade a rook (5) for a bishop (3) and lose 2 points!"
+            "Rxe6": "That leaves your rook on d1 unguarded. The queen takes it with check, and checkmate follows. Take the queen!"
           }
         },
         {
@@ -408,7 +407,7 @@ export default {
           "hint": "What is the cheapest piece you have that can take the rook?",
           "explain": "The rook on d6 was guarded by the pawn on c7, but your pawn (1) took a rook (5). That's 4 points ahead!",
           "wrong": {
-            "Qxd6": "The pawn on c7 would take your queen (9) back for a rook (5). You'd lose 4 points!"
+            "Qxd6": "The c7 pawn would take your queen (9), and you'd only get a rook (5). Let your pawn (1) take the rook!"
           }
         },
         {

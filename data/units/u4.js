@@ -6,7 +6,7 @@ export default {
   "lessons": [
     {
       "id": "u4-l1",
-      "wrongFallback": "No fork there. Look for one move that attacks two things!",
+      "wrongFallback": "That is not the fork we are looking for.",
       "title": "Forks",
       "prompt": "Find the move that attacks two pieces at once!",
       "teach": [
@@ -186,7 +186,8 @@ export default {
           "hint": "Can your knight give check and attack the black queen too?",
           "explain": "Knight to e7 checks the king and attacks the queen on c6. The king moves, then you win the queen (9) for your knight (3)!",
           "wrong": {
-            "Nh6+": "That is check, but the pawn on g7 takes your knight."
+            "Nh6+": "That is check, but the pawn on g7 takes your knight.",
+            "Qe7": "Your queen attacks two pieces, but both are guarded. Find a fork that comes with check!"
           },
           "after": [
             [
@@ -239,7 +240,7 @@ export default {
     },
     {
       "id": "u4-l2",
-      "wrongFallback": "That doesn't pin anything useful.",
+      "wrongFallback": "Pin a piece to the king, or attack one that's pinned!",
       "title": "Pins",
       "prompt": "Find the pin!",
       "teach": [
@@ -265,7 +266,7 @@ export default {
         },
         {
           "title": "Pin a big piece with a small one",
-          "text": "The queen can only take your bishop, and then your pawn takes her. That is 9 points for 3!",
+          "text": "The queen can't leave the diagonal. If she takes your bishop, your pawn takes her. That's 9 points for 3!",
           "fen": "4k3/3q4/8/1B6/P7/8/8/6K1 w - - 0 1",
           "highlights": [
             "d7",
@@ -317,8 +318,8 @@ export default {
           },
           "after": [
             [
-              "b5",
-              "d7"
+              "a4",
+              "b5"
             ]
           ]
         },
@@ -332,8 +333,8 @@ export default {
           "explain": "Your rook pins the queen to the king! If she takes it, your king takes her back: you win 9 points for 5.",
           "after": [
             [
-              "e1",
-              "e7"
+              "f1",
+              "e1"
             ]
           ]
         },
@@ -350,8 +351,8 @@ export default {
           },
           "after": [
             [
-              "b4",
-              "d2"
+              "a5",
+              "b4"
             ]
           ]
         },
@@ -387,8 +388,8 @@ export default {
           "explain": "Your bishop pins the queen to the king! If she takes it, the b3 pawn takes her: you win 9 points for 3.",
           "after": [
             [
-              "c4",
-              "f7"
+              "b3",
+              "c4"
             ]
           ]
         },
@@ -408,7 +409,8 @@ export default {
               "d4",
               "c3"
             ]
-          ]
+          ],
+          "prompt": "Attack the pinned piece!"
         },
         {
           "id": "u4-l2-07",
@@ -426,7 +428,8 @@ export default {
               "d4",
               "e5"
             ]
-          ]
+          ],
+          "prompt": "Attack the pinned piece!"
         },
         {
           "id": "u4-l2-08",
@@ -438,8 +441,8 @@ export default {
           "explain": "Your rook pins the queen to the king! If she takes it, your king takes her back: you win 9 points for 5.",
           "after": [
             [
-              "e8",
-              "e3"
+              "d7",
+              "e8"
             ]
           ]
         },
@@ -456,8 +459,8 @@ export default {
           },
           "after": [
             [
-              "g5",
-              "e7"
+              "h4",
+              "g5"
             ]
           ]
         },
@@ -474,10 +477,11 @@ export default {
           },
           "after": [
             [
-              "g5",
+              "b2",
               "f6"
             ]
-          ]
+          ],
+          "prompt": "Attack the pinned piece!"
         }
       ]
     },

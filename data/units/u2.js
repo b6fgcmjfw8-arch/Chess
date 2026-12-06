@@ -147,8 +147,8 @@ export default {
           hint: "A white pawn attacks your bishop. Which squares are safe?",
           explain: "The pawn on b4 attacked your bishop. It is safe on d4, b6, e7 or d6.",
           wrong: {
-            "Bxb4": "The pawn on a3 guards b4. You would lose your bishop (3) for a pawn (1)!",
-            "Nxb4": "The pawn on a3 takes back, and you lose your knight (3) for a pawn (1)!",
+            "Bxb4": "The a3 pawn takes back. Even if your knight then takes on b4, you gave a bishop (3) for two pawns (2).",
+            "Nxb4": "The a3 pawn takes back. Even if your bishop then takes on b4, you gave a knight (3) for two pawns (2).",
             "Bxf2+": "The rook and the king both guard f2. You would lose your bishop for a pawn!"
           }
         }
@@ -161,11 +161,11 @@ export default {
       teach: [
         {
           title: "Give it a bodyguard",
-          text: "Sometimes a piece cannot run. This knight is stuck in front of your king: moving it would put your king in check. So guard it with another piece. Then a capture is just a fair trade!",
-          fen: "4k3/8/8/8/1b6/8/3N4/R3K3 w - - 0 1",
-          highlights: ["d2"],
-          labels: { d2: "3", b4: "3" },
-          arrows: [["a1", "d1"]]
+          text: "Sometimes a piece cannot run. This knight is stuck in front of your king (moving it would be check) and nothing guards it. Give it a bodyguard, and a capture is just a fair trade!",
+          fen: "4k3/8/8/8/1b6/2N5/8/R3K3 w - - 0 1",
+          highlights: ["c3"],
+          labels: { c3: "3", b4: "3" },
+          arrows: [["a1", "c1"]]
         },
         {
           title: "Block the attack",
@@ -260,7 +260,7 @@ export default {
           wrong: {
             "Nb3": "The pawn on a2 would take your knight on b3!",
             "Nc4": "The pawn on d3 would take your knight on c4!",
-            "b6": "That pawn guards your knight, but then White's rook goes to b1 and wins it. Guard with your rook instead!"
+            "b6": "That pawn guards your knight, but then White's rook goes to b1 and wins that pawn. Guard with your rook instead!"
           }
         },
         {
@@ -297,7 +297,7 @@ export default {
           wrong: {
             "Nb6": "The pawn on a7 would take your knight on b6!",
             "Nc5": "The pawn on d6 would take your knight on c5!",
-            "b3": "That pawn guards your knight, but then Black's rook goes to b8 and wins it. Guard with your rook instead!"
+            "b3": "That pawn guards your knight, but then Black's rook goes to b8 and wins that pawn. Guard with your rook instead!"
           }
         }
       ]
@@ -310,7 +310,7 @@ export default {
         {
           title: "Two pieces in danger",
           text: "When two pieces are attacked, you usually cannot save both. Save the more valuable one first! Here the rook (5) is worth more than the knight (3).",
-          fen: "6k1/5pp1/7p/3p4/2R1N3/8/5PPP/6K1 w - - 0 1",
+          fen: "8/5ppk/7p/3p4/2R1N3/8/5PPP/6K1 w - - 0 1",
           highlights: ["c4", "e4"],
           labels: { c4: "5", e4: "3" },
           arrows: [["c4", "c7"]]
@@ -334,7 +334,7 @@ export default {
           explain: "Pawns attacked your rook (5) and your bishop (3). You cannot save both, so save the rook, the more valuable piece!",
           wrong: {
             "Rd4": "The pawn on e5 would take your rook on d4!",
-            "Bxe5": "The pawn on d6 takes your bishop, and your rook is still attacked by the b5 pawn!"
+            "Bxe5": "Now the b5 pawn takes your rook (5), and you only won a pawn (1). Save the rook first!"
           }
         },
         {
@@ -428,7 +428,7 @@ export default {
           explain: "Pawns attacked your rook (5) and your bishop (3). You cannot save both, so save the rook, the more valuable piece!",
           wrong: {
             "Rd5": "The pawn on e4 would take your rook on d5!",
-            "Bxe4": "The pawn on d3 takes your bishop, and your rook is still attacked by the b4 pawn!"
+            "Bxe4": "Now the b4 pawn takes your rook (5), and you only won a pawn (1). Save the rook first!"
           }
         },
         {
