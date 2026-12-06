@@ -12,28 +12,33 @@ export default {
         {
           "title": "What is checkmate?",
           "text": "Checkmate needs three things: the king is in check, it has no safe square to run to, and you can't block or capture the attacker.",
-          "fen": "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1",
+          "fen": "k7/1Q6/2K5/8/8/8/8/8 b - - 0 1",
           "highlights": [
-            "h8"
+            "a8"
           ],
           "arrows": [
             [
-              "g7",
-              "h8"
+              "b7",
+              "a8",
+              "red"
             ]
-          ]
+          ],
+          "labels": {
+            "a7": "x",
+            "b8": "x"
+          }
         },
         {
           "title": "Queen and king team up",
-          "text": "Put the queen right next to the enemy king, with your own king guarding her. The king can't take her, and she covers all the escape squares!",
-          "fen": "4k3/8/4K3/8/8/8/8/3Q4 w - - 0 1",
+          "text": "Put the queen right next to the enemy king, with your own king guarding her. The king can't take her, and she covers every escape square!",
+          "fen": "4k3/8/4K3/8/7Q/8/8/8 w - - 0 1",
           "highlights": [
-            "d7"
+            "e7"
           ],
           "arrows": [
             [
-              "d1",
-              "d7"
+              "h4",
+              "e7"
             ]
           ]
         }
@@ -46,7 +51,7 @@ export default {
             "Qg7#"
           ],
           "hint": "Put the queen right next to the king, where your own king guards her.",
-          "explain": "Your queen moves to g7 with check. Your king guards her, so the king can't take her. Checkmate!",
+          "explain": "Your queen moves to g7 with check. Your king guards her, and she covers every escape square. Checkmate!",
           "wrong": {
             "Qg8+": "Check, but nothing guards g8, so the king just takes the queen.",
             "Qh2+": "Check, but the king slips away to g8."
@@ -84,7 +89,7 @@ export default {
           "solutions": [
             "Qh1#"
           ],
-          "hint": "Your king already guards g4, g5 and g6. Check the king along the h-file.",
+          "hint": "Your king already guards g4, g5 and g6. Which check stops the king going up or down?",
           "explain": "Your queen checks along the h-file. Your king guards g4, g5 and g6, so there is no escape. Checkmate!",
           "wrong": {
             "Qd1+": "Check, but the king can step to h4 or h6."
@@ -109,8 +114,8 @@ export default {
           "solutions": [
             "Qf7#"
           ],
-          "hint": "Your pawn on e6 guards f7. Slide the queen up the f-file.",
-          "explain": "Your pawn on e6 guards the queen on f7. Black's own rook and pawns block the other squares. Checkmate!",
+          "hint": "Your pawn on e6 guards a very important square.",
+          "explain": "Your pawn guards the queen on f7. She covers f8, and Black's own rook and pawns block the rest. Checkmate!",
           "wrong": {
             "Qf8+": "The king simply takes the queen on f8."
           }
@@ -174,7 +179,7 @@ export default {
       "teach": [
         {
           "title": "The back-rank mate",
-          "text": "A king hiding behind its own pawns has no way out. A rook or queen that checks it on the back row is checkmate!",
+          "text": "A king hiding behind its own pawns has no way out. A rook or queen that checks it on the back row is checkmate, if nothing can block it or take it.",
           "fen": "6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1",
           "highlights": [
             "f7",
@@ -190,7 +195,7 @@ export default {
         },
         {
           "title": "Make some luft!",
-          "text": "Luft is a little escape hole for your king, like a pawn move to h6 or h3. With luft the same check is not mate, because the king steps out. Do this in your own games!",
+          "text": "Luft = an air hole for your king. In your games, push one pawn in front of your castled king one step. Then a back-row check isn't mate!",
           "fen": "6k1/5pp1/7p/8/8/8/8/3R2K1 w - - 0 1",
           "highlights": [
             "h7"
@@ -198,7 +203,8 @@ export default {
           "arrows": [
             [
               "d1",
-              "d8"
+              "d8",
+              "red"
             ],
             [
               "g8",
@@ -238,7 +244,7 @@ export default {
           "solutions": [
             "Qc8#"
           ],
-          "hint": "The queen can check along the back rank from far away.",
+          "hint": "The queen can check along the back row from far away.",
           "explain": "Your queen checks along the 8th row. The pawns on g7 and h7 block the king. Nothing can block. Checkmate!",
           "wrong": {
             "Qxg7+": "The king takes the queen on g7."
@@ -250,7 +256,7 @@ export default {
           "solutions": [
             "Rxd8#"
           ],
-          "hint": "Take the rook with check! Is anything guarding d8?",
+          "hint": "Look at Black's rook on d8. Is anything protecting it?",
           "explain": "Your rook takes on d8 with check. Nothing guards d8 and the pawns trap the king. Checkmate!",
           "wrong": {
             "Rd7": "The black rook on d8 can take your rook on d7."
@@ -270,14 +276,14 @@ export default {
         },
         {
           "id": "u3-l2-06",
-          "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+          "fen": "6k1/5pp1/7p/8/8/8/2B2PPP/3R2K1 w - - 0 1",
           "solutions": [
             "Rd8#"
           ],
-          "hint": "The king is stuck behind three pawns. Check it on the back rank.",
-          "explain": "Rook to d8 is check. The pawns on f7, g7 and h7 block the king. Checkmate!",
+          "hint": "Black made an escape hole on h7. Is that square really safe?",
+          "explain": "Rook to d8 is check. The escape hole on h7 is guarded by your bishop. Checkmate!",
           "wrong": {
-            "Rd7": "That attacks the f7 pawn, but it is not check."
+            "Bh7+": "Check, but the king takes your bishop or steps to f8 or h8."
           }
         },
         {
@@ -286,7 +292,7 @@ export default {
           "solutions": [
             "Qxb8#"
           ],
-          "hint": "Capture the rook with check. Does anything guard b8?",
+          "hint": "Is Black's rook on b8 protected by anything?",
           "explain": "Your queen takes b8 with check. Nothing guards it and the pawns trap the king. Checkmate!",
           "wrong": {
             "Qxf7+": "Check, but the king takes the queen or steps to h8."
@@ -294,14 +300,14 @@ export default {
         },
         {
           "id": "u3-l2-08",
-          "fen": "3r2k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1",
+          "fen": "3r2k1/2b2ppp/8/8/8/7P/5PP1/6K1 b - - 0 1",
           "solutions": [
             "Rd1#"
           ],
-          "hint": "White's king is stuck behind its own pawns on the first row.",
-          "explain": "Your rook checks on d1. The pawns on f2, g2 and h2 block the king. Checkmate!",
+          "hint": "White made an escape hole on h2. Does your bishop watch it?",
+          "explain": "Your rook checks on d1. Your bishop guards the escape hole on h2. Checkmate!",
           "wrong": {
-            "Rd2": "That attacks the f2 pawn, but it is not check."
+            "Bh2+": "Check, but the king takes your bishop or steps to f1 or h1."
           }
         },
         {
@@ -310,7 +316,7 @@ export default {
           "solutions": [
             "Re1#"
           ],
-          "hint": "White's king has no air. Where can the knight on b3 go?",
+          "hint": "White's king has no escape hole. Where can the knight on b3 go?",
           "explain": "Your rook checks on e1. The pawns block the king and the knight can't reach e1, f1 or g1. Checkmate!",
           "wrong": {
             "Re2": "That attacks the g2 pawn, but it is not check."
@@ -322,7 +328,7 @@ export default {
           "solutions": [
             "Qxa1#"
           ],
-          "hint": "Your queen can take a rook that has no protection. Look along the a-file.",
+          "hint": "Is White's rook on a1 protected?",
           "explain": "Your queen takes the rook with check. The pawns trap the king and nothing can take her. Checkmate!",
           "wrong": {
             "Qe1+": "Check, but the rook on a1 takes the queen."
@@ -337,7 +343,7 @@ export default {
       "teach": [
         {
           "title": "Check every check",
-          "text": "Before you move, look at all your checks. For each one, ask: where can the king go? Rh1+ lets the king hop to g8, but Ra8+ leaves no squares. Checkmate!",
+          "text": "Before you move, look at every check. Rook to h1? The king hops to g8. Rook to a8? No squares left. Checkmate!",
           "fen": "7k/8/6K1/8/8/8/8/R7 w - - 0 1",
           "highlights": [
             "g7",
@@ -348,6 +354,11 @@ export default {
             [
               "a1",
               "a8"
+            ],
+            [
+              "a1",
+              "h1",
+              "red"
             ]
           ]
         }
@@ -359,7 +370,7 @@ export default {
           "solutions": [
             "Ra1#"
           ],
-          "hint": "Your king already covers b3, b4 and b5. Check along the a-file.",
+          "hint": "The black king is on the edge. Your king takes away its side squares. Where should the rook check from?",
           "explain": "Your rook checks on a1. Your king covers b3, b4 and b5, so the king can't escape. Checkmate!",
           "wrong": {
             "Rh4": "Your own king on c4 blocks the rook, so that is not check."
@@ -404,12 +415,12 @@ export default {
         },
         {
           "id": "u3-l3-05",
-          "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1",
+          "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
           "solutions": [
             "Qxf7#"
           ],
           "hint": "Your queen and bishop both aim at f7, Black's weakest square.",
-          "explain": "Your queen takes f7 and the bishop guards her. The king can't take her and has no safe square. Checkmate!",
+          "explain": "Your queen takes f7 and the bishop guards her. The king has no safe square. Checkmate! Watch for this trick in your games!",
           "wrong": {
             "Bxf7+": "Check, but the king escapes to e7.",
             "Qxe5+": "Check, but Black can block or take back."
@@ -422,22 +433,24 @@ export default {
             "Qg7#"
           ],
           "hint": "Your pawn on f6 guards the g7 square.",
-          "explain": "Your queen goes to g7 and the f6 pawn guards her. The rook and pawn block the other squares. Checkmate!",
+          "explain": "The f6 pawn guards your queen on g7. She covers f7 and h8, and Black's rook and pawn block the rest. Checkmate!",
           "wrong": {
             "Qg6+": "The pawn on h7 takes the queen.",
+            "Qxf8+": "Check, but nothing guards f8, so the king takes your queen.",
+            "Qxh7+": "Check, but nothing guards h7, so the king takes your queen.",
             "Qg5+": "Check, but the king steps to h8 or f7."
           }
         },
         {
           "id": "u3-l3-07",
-          "fen": "5rk1/5ppp/8/8/8/6Q1/1B6/6K1 w - - 0 1",
+          "fen": "7k/1R6/5N2/8/8/8/8/6K1 w - - 0 1",
           "solutions": [
-            "Qxg7#"
+            "Rh7#"
           ],
-          "hint": "Take on g7 so that your bishop on b2 guards the queen.",
-          "explain": "Your queen takes g7 and the bishop guards her along the diagonal. Nothing else can help. Checkmate!",
+          "hint": "Your knight guards two squares next to the king. Can your rook use that?",
+          "explain": "Your rook checks on h7 and the knight guards it. The knight covers g8 and the rook covers g7. Checkmate!",
           "wrong": {
-            "Bxg7": "That wins a pawn but is not check. Use the queen so the bishop guards her."
+            "Rb8+": "Check, but the king escapes to g7."
           }
         },
         {
@@ -472,7 +485,7 @@ export default {
           "solutions": [
             "Qd2#"
           ],
-          "hint": "Check every check! Your knight on e4 guards d2.",
+          "hint": "Check every check! Which square near White's king does your knight guard?",
           "explain": "Your queen goes to d2 and the knight guards her. White's own pieces block f1 and f2. Checkmate!",
           "wrong": {
             "Qd1+": "Check, but the rook or the king takes the queen.",
