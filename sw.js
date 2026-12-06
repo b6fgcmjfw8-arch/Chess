@@ -1,12 +1,14 @@
-// sw.js — offline support: cache-first for the app shell, versioned cache.
+// sw.js — offline support: network-first with cache fallback.
 //
-// * Bump VERSION whenever any app file changes so installed copies refresh.
+// * Bump VERSION whenever the file list changes (old caches are deleted on activate). Content updates do
+//   NOT need a bump: every same-origin GET goes to the network first and refreshes the cache, so a
+//   device that is online always gets the newest puzzles; offline it falls back to the cache.
 // * The page registers this worker only on real hosts (see js/app.js): on localhost it is skipped
 //   (and any old one is removed), so local development never serves stale files. ?sw=1 forces it.
-// * Install precaches every app file (tolerating individual failures, e.g. a unit not yet written).
-// * Fetch: cache-first for same-origin GETs; anything uncached is fetched and added to the cache.
+// * Install precaches every app file. Failures are logged; if any file fails the install is aborted
+//   (the previous worker keeps serving) rather than silently producing an incomplete offline copy.
 
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = `chessquest-${VERSION}`;
 
 const FILES = [
@@ -22,9 +24,12 @@ const FILES = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) =>
-      Promise.all(FILES.map((f) => cache.add(new Request(f, { cache: "reload" })).catch(() => {})))
-    ).then(() => self.skipWaiting())
+    caches.open(CACHE).then(async (cache) => {
+      const failed = [];
+      await Promise.all(FILES.map((f) =>
+        cache.add(new Request(f, { cache: "reload" })).catch((err) => { failed.push(f); console.error("[sw] precache failed:", f, err); })));
+      if (failed.length) throw new Error("[sw] incomplete install, missing: " + failed.join(", "));
+    }).then(() => self.skipWaiting())
   );
 });
 
@@ -40,12 +45,11 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-        return res;
-      }).catch(() => (req.mode === "navigate" ? caches.match("index.html") : Response.error()));
-    })
+    fetch(req, { cache: "no-cache" }).then((res) => {
+      if (res.ok && res.status === 200) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}); }
+      return res;
+    }).catch(() =>
+      caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === "navigate" ? caches.match("index.html") : Response.error()))
+    )
   );
 });

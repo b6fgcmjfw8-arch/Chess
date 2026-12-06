@@ -16,6 +16,12 @@ const cases = [
     fen: "7k/8/8/8/8/8/8/R3K3 w - - 0 1", move: "Ra8+", mate: true, expect: ["Check", "escape to h7"] },
   { name: "non-check in mate lesson",
     fen: "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1", move: "Ra2", mate: true, expect: ["doesn't attack the king"] },
+  { name: "en passant: names the pawn that is really attacked (e4, not e3)",
+    fen: "4k3/8/8/8/3p4/8/4P3/4K3 w - - 0 1", move: "e4", mate: false, expect: ["pawn on e4", "pawn on d4"], forbid: ["e3"] },
+  { name: "pinned bishop cannot recapture -> knight really is unprotected",
+    fen: "r3k3/8/8/b2r4/8/2B5/4N3/4K3 w - - 0 1", move: "Nd4", mate: false, expect: ["knight on d4", "nothing protects"] },
+  { name: "unpinned bishop DOES protect -> no 'nothing protects it' claim",
+    fen: "r3k3/8/8/3r4/8/2B5/4N3/4K3 w - - 0 1", move: "Nd4", mate: false, expectNull: true },
   { name: "quiet safe move gives null",
     fen: "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", move: "e4", mate: false, expectNull: true },
 ];
@@ -25,7 +31,7 @@ for (const c of cases) {
   const out = explainWrongMove(c.fen, c.move, { mateLesson: c.mate });
   let ok;
   if (c.expectNull) ok = out === null;
-  else ok = typeof out === "string" && c.expect.every((s) => out.includes(s));
+  else ok = typeof out === "string" && c.expect.every((s) => out.includes(s)) && !(c.forbid || []).some((s) => out.includes(s));
   if (!ok) fail++;
   console.log(`${ok ? "PASS" : "FAIL"}  ${c.name}\n      ${c.move} -> ${out}`);
 }

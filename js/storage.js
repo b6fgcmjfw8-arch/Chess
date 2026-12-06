@@ -12,11 +12,43 @@ const fresh = () => ({
 
 let state = null;
 
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Merge parsed JSON into a fresh state, validating every field; anything malformed falls back to its default. */
+function sanitize(raw) {
+  const out = fresh();
+  if (!isObj(raw)) return out;
+  if (isObj(raw.lessons)) {
+    for (const [id, v] of Object.entries(raw.lessons)) {
+      if (!isObj(v) || id === "__proto__") continue;
+      const stars = Math.round(Number(v.stars));
+      const plays = Math.round(Number(v.plays));
+      out.lessons[id] = {
+        stars: stars >= 1 && stars <= 3 ? stars : 1,
+        plays: Number.isFinite(plays) && plays >= 1 ? plays : 1,
+      };
+    }
+  }
+  if (isObj(raw.streak)) {
+    const count = Math.round(Number(raw.streak.count));
+    const last = raw.streak.last;
+    if (typeof last === "string" && DAY_RE.test(last) && Number.isFinite(count) && count >= 0) {
+      out.streak = { count, last };
+    }
+  }
+  out.muted = raw.muted === true;
+  if (isObj(raw.teachSeen)) {
+    for (const [id, v] of Object.entries(raw.teachSeen)) if (v === true && id !== "__proto__") out.teachSeen[id] = true;
+  }
+  return out;
+}
+
 function load() {
   if (state) return state;
   try {
     const raw = localStorage.getItem(KEY);
-    state = raw ? { ...fresh(), ...JSON.parse(raw) } : fresh();
+    state = raw ? sanitize(JSON.parse(raw)) : fresh();
   } catch {
     state = fresh();
   }

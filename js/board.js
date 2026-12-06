@@ -154,7 +154,10 @@ export function createBoard(container, options = {}) {
     selected = sq;
     legalTo = new Map();
     if (sq) {
-      for (const m of chess.moves({ square: sq, verbose: true })) legalTo.set(m.to, m);
+      for (const m of chess.moves({ square: sq, verbose: true })) {
+      // Several moves can share a destination (promotions): always prefer the queen promotion.
+      if (!legalTo.has(m.to) || m.promotion === "q") legalTo.set(m.to, m);
+    }
     }
     refreshSquareStates();
   }
@@ -245,7 +248,8 @@ export function createBoard(container, options = {}) {
     down.cx = e.clientX; down.cy = e.clientY - lift;
     const px = down.cx - r.left - s / 2, py = down.cy - r.top - s / 2;
     el.style.transform = `translate(${px}px, ${py}px) scale(1.18)`;
-    const over = squareAt(down.cx, down.cy, 0.5);
+    // The drop target is the square under the FINGER/cursor (the piece is only drawn lifted so it stays visible).
+    const over = squareAt(e.clientX, e.clientY, 0);
     if (over !== down.over) {
       if (down.over) sqEls.get(down.over)?.classList.remove("drag-over");
       down.over = over;
@@ -271,6 +275,7 @@ export function createBoard(container, options = {}) {
     down = null;
     try { root.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
     if (d.over) sqEls.get(d.over)?.classList.remove("drag-over");
+    d.over = squareAt(e.clientX, e.clientY, 0);   // final position of the finger decides the drop square
 
     if (d.kind === "tapMove") {
       const sq = squareAt(e.clientX, e.clientY);
@@ -293,9 +298,12 @@ export function createBoard(container, options = {}) {
     if (d.wasSelected) select(null);
   }
 
+  // pointercancel and lostpointercapture (not caused by our own release, which clears `down` first)
+  // both abort the interaction so a drag can never leave the board stuck.
   function onPointerCancel(e) {
     if (!down || e.pointerId !== down.id) return;
     const d = down; down = null;
+    try { root.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
     if (d.over) sqEls.get(d.over)?.classList.remove("drag-over");
     if (d.dragging) { const el = pieceEls.get(d.sq); el.classList.remove("dragging"); placePiece(el, d.sq); }
   }
@@ -304,6 +312,7 @@ export function createBoard(container, options = {}) {
   root.addEventListener("pointermove", onPointerMove);
   root.addEventListener("pointerup", onPointerUp);
   root.addEventListener("pointercancel", onPointerCancel);
+  root.addEventListener("lostpointercapture", onPointerCancel);
   root.addEventListener("contextmenu", (e) => e.preventDefault());
 
   // ---------- public API ----------

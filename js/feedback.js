@@ -12,19 +12,34 @@ const val = (t) => VALUE[t];
 const name = (t) => NAMES[t];
 const pts = (t) => (t === "k" ? "" : ` (${VALUE[t]})`);
 
-/** Lowest-value legal capture of `sq` by the side to move in `chess`, or null. */
+/** Square of the piece a capture removes (differs from m.to for en passant). */
+const capturedSq = (m) => (m.flags.includes("e") ? m.to[0] + m.from[1] : m.to);
+
+/** Lowest-value legal capture of the piece standing on `sq` by the side to move in `chess`, or null. */
 function cheapestCapture(chess, sq) {
   let best = null;
   for (const m of chess.moves({ verbose: true })) {
-    if (m.to === sq && m.captured && (!best || val(m.piece) < val(best.piece))) best = m;
+    if (m.captured && capturedSq(m) === sq && (!best || val(m.piece) < val(best.piece))) best = m;
   }
   return best;
 }
 
-/** Is the piece on `sq` (color c) protected by a friendly piece? (ignores pins; fine for kids) */
-function isDefended(chess, sq, c) {
-  return chess.attackers(sq, c).filter((s) => s !== sq).length > 0;
+/**
+ * Could side `c` legally recapture on `m.to` after the opponent plays capture `m` (a legal move in `chess`)?
+ * Simulates the capture, so pinned defenders (who cannot legally recapture) do not count.
+ */
+function canRecapture(chess, m) {
+  try {
+    const sim = new Chess(chess.fen());
+    sim.move({ from: m.from, to: m.to, promotion: m.promotion });
+    return sim.moves({ verbose: true }).some((r) => r.to === m.to && r.captured);
+  } catch {
+    return true; // unsure -> assume defended, so we never claim "nothing protects it" falsely
+  }
 }
+
+/** Is the piece on `sq` effectively undefended: the opponent's capture `m` of it cannot be legally answered? */
+const isUndefendedAgainst = (chess, m) => !canRecapture(chess, m);
 
 /**
  * Explain why `san` (or a {from,to,promotion} object) is a poor move in `fen`.
@@ -63,7 +78,7 @@ export function explainWrongMove(fen, san, opts = {}) {
 
     // 2. Captured a defended piece with something worth more.
     if (move.captured) {
-      const recapture = cheapestCapture(after, move.to);
+      const recapture = cheapestCapture(after, move.to);  // legal moves only, so pinned defenders don't count
       if (recapture && val(movedType) > val(move.captured)) {
         return `That ${name(move.captured)} was guarded — you'd lose your ${name(movedType)}${pts(movedType)} for a ${name(move.captured)}${pts(move.captured)}.`;
       }
@@ -75,7 +90,7 @@ export function explainWrongMove(fen, san, opts = {}) {
       if (val(taker.piece) < val(movedType)) {
         return `Careful! The ${name(taker.piece)} on ${taker.from} can take your ${name(movedType)}.`;
       }
-      if (!isDefended(after, move.to, me)) {
+      if (isUndefendedAgainst(after, taker)) {
         return `Oops! Your ${name(movedType)} on ${move.to} can be taken by the ${name(taker.piece)} on ${taker.from}, and nothing protects it.`;
       }
     }
@@ -84,12 +99,12 @@ export function explainWrongMove(fen, san, opts = {}) {
     const gained = move.captured ? val(move.captured) : 0;
     let worst = null;
     for (const m of after.moves({ verbose: true })) {
-      if (!m.captured || m.to === move.to) continue;
-      const hanging = !isDefended(after, m.to, me) || val(m.piece) < val(m.captured);
+      if (!m.captured || capturedSq(m) === move.to) continue;
+      const hanging = isUndefendedAgainst(after, m) || val(m.piece) < val(m.captured);
       if (hanging && val(m.captured) > gained && (!worst || val(m.captured) > val(worst.captured))) worst = m;
     }
     if (worst) {
-      return `Watch out! Your ${name(worst.captured)} on ${worst.to} is in danger — the ${name(worst.piece)} on ${worst.from} can take it.`;
+      return `Watch out! Your ${name(worst.captured)} on ${capturedSq(worst)} is in danger — the ${name(worst.piece)} on ${worst.from} can take it.`;
     }
     return null;
   } catch {

@@ -19,20 +19,44 @@ const CHEER = ["Not quite!", "Oops!", "Almost!", "Hmm, not that one!"];
 
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-/** Strip check/annotation marks so "Qh7#" == "Qh7". */
-const normSan = (s) => String(s).replace(/[+#!?]/g, "");
+/** Canonical identity of a move: from+to(+promotion), independent of SAN spelling. */
+const moveKey = (m) => m.from + m.to + (m.promotion || "");
+
+/**
+ * Validate a puzzle once and resolve its solution / wrong-move SANs against its position.
+ * Returns { puzzle, solKeys:Set, wrong:Map(key -> text), mate } or null (and logs) if it is unusable.
+ */
+function preparePuzzle(puzzle) {
+  const id = puzzle && puzzle.id;
+  let fen;
+  try { fen = new Chess(puzzle.fen).fen(); } catch (err) { console.error(`[puzzle ${id}] bad FEN, skipping:`, err && err.message); return null; }
+  const resolve = (san, what) => {
+    try { const m = new Chess(fen).move(san); if (m) return m; } catch { /* fall through */ }
+    console.error(`[puzzle ${id}] cannot parse ${what} "${san}" in position ${puzzle.fen}`);
+    return null;
+  };
+  const solKeys = new Set();
+  let allMate = true;
+  for (const s of puzzle.solutions || []) {
+    const m = resolve(s, "solution");
+    if (!m) continue;
+    solKeys.add(moveKey(m));
+    const c = new Chess(fen); c.move(s);
+    if (!c.isCheckmate()) allMate = false;
+  }
+  if (!solKeys.size) { console.error(`[puzzle ${id}] no usable solution, skipping`); return null; }
+  const wrong = new Map();
+  for (const [k, v] of Object.entries(puzzle.wrong || {})) {
+    const m = resolve(k, "wrong-move key");
+    if (m) wrong.set(moveKey(m), v);
+  }
+  return { puzzle, solKeys, wrong, mate: allMate };
+}
 
 /** All puzzles a lesson (or unit challenge) can draw from. */
 export function puzzlePool(lesson, unit) {
   if (lesson.review) return unit.lessons.filter((l) => !l.review).flatMap((l) => l.puzzles || []);
   return lesson.puzzles || [];
-}
-
-/** True if every listed solution of the puzzle delivers checkmate (=> mate-in-one puzzle). */
-function isMatePuzzle(p) {
-  try {
-    return p.solutions.every((s) => { const c = new Chess(p.fen); c.move(s); return c.isCheckmate(); });
-  } catch { return false; }
 }
 
 // ------------------------------------------------------------------ teach cards
@@ -46,7 +70,15 @@ export function showTeach(cards, { unit, closable = false, onDone = () => {} }) 
   const overlay = h("div", { class: "teach", style: { "--unit": unit.color } });
   document.body.appendChild(overlay);
 
-  function close() { overlay.classList.add("out"); setTimeout(() => { overlay.remove(); onDone(); }, 200); }
+  let closed = false;
+  let lockUntil = 0;   // swallow a second tap on a button that was re-rendered under the finger
+  const tapOk = () => { const t = performance.now(); if (closed || t < lockUntil) return false; lockUntil = t + 450; return true; };
+  function close() {
+    if (closed) return;
+    closed = true;
+    overlay.classList.add("out");
+    setTimeout(() => { overlay.remove(); onDone(); }, 200);
+  }
 
   function render() {
     const c = cards[i];
@@ -66,11 +98,11 @@ export function showTeach(cards, { unit, closable = false, onDone = () => {} }) 
       b.setArrows(c.arrows || []);
     }
     overlay.append(...[
-      closable && h("button", { class: "icon-btn teach-close", "aria-label": "Close", onclick: () => { play("tap"); close(); } }, "✕"),
+      closable && h("button", { class: "icon-btn teach-close", "aria-label": "Close", onclick: () => { if (!tapOk()) return; play("tap"); close(); } }, "✕"),
       card,
       h("div", { class: "teach-footer" },
         h("div", { class: "dots" }, cards.map((_, k) => h("span", { class: "dot" + (k === i ? " on" : "") }))),
-        h("button", { class: "btn btn-green btn-big", onclick: () => { play("tap"); if (last) close(); else { i++; render(); } } },
+        h("button", { class: "btn btn-green btn-big", onclick: () => { if (!tapOk()) return; play("tap"); if (last) close(); else { i++; render(); } } },
           last ? (closable ? "Got it!" : "Let's go!") : "Next"))].filter(Boolean));
   }
   render();
@@ -83,15 +115,31 @@ export function showTeach(cards, { unit, closable = false, onDone = () => {} }) 
  * callbacks.onExit(result|null): result is null if quit, else { stars, accuracy, ... } after Continue.
  */
 export function startLesson({ lesson, unit, mount, onExit }) {
-  const pool = shuffle(puzzlePool(lesson, unit)).slice(0, LESSON_SIZE);
+  // Draw up to LESSON_SIZE *usable* puzzles (bad FEN / unparsable solutions are skipped and logged).
+  const pool = [];
+  for (const puzzle of shuffle(puzzlePool(lesson, unit))) {
+    if (pool.length >= LESSON_SIZE) break;
+    const info = preparePuzzle(puzzle);
+    if (info) pool.push(info);
+  }
   const total = pool.length;
-  let queue = pool.map((puzzle) => ({ puzzle, retry: false }));
+  let queue = pool.map((info) => ({ puzzle: info.puzzle, info, retry: false }));
+  const requeued = new Set();     // puzzles already given their one re-show at the end
   let extras = 0;                 // re-queued copies added so far (for the progress bar)
+  let shown = 0;                  // progress bar value (0..1), never decreases
+  let alive = true;               // false once the lesson was left (quit / complete)
+  let sheetOpen = false;          // a feedback sheet is up and its button may act
+  const timers = new Set();
+  const later = (fn, ms) => {
+    const id = setTimeout(() => { timers.delete(id); if (alive) fn(); }, ms);
+    timers.add(id);
+  };
+  function leave() { alive = false; timers.forEach(clearTimeout); timers.clear(); sheetOpen = false; }
   let done = 0;                   // queue items completed
   let mistakes = 0;               // wrong attempts + hints (drives stars)
-  const missed = new Set();       // puzzle ids with at least one wrong attempt
-  const hinted = new Set();       // puzzle ids where a hint was used
-  let current = null;             // { puzzle, retry }
+  const missed = new Set();       // puzzles with at least one wrong attempt
+  const hinted = new Set();       // puzzles where a hint was used
+  let current = null;             // { puzzle, info, retry }
   let locked = true;
 
   const hasTeach = !!(lesson.teach && lesson.teach.length);
@@ -148,16 +196,20 @@ export function startLesson({ lesson, unit, mount, onExit }) {
     hideSheet();
     setMascot(mascot, "neutral");
     screen.classList.remove("done");
-    progressFill.style.width = `${(done / (total + extras)) * 100}%`;
+    updateProgress();
+  }
+
+  function updateProgress() {
+    shown = Math.max(shown, done / (total + extras));   // monotonic: re-queues may slow it, never reverse it
+    progressFill.style.width = `${shown * 100}%`;
   }
 
   function handleMove(move) {
-    if (locked) return false;
-    const p = current.puzzle;
-    const san = normSan(move.san);
-    const ok = p.solutions.some((s) => normSan(s) === san);
+    if (locked || !alive) return false;
+    const { info } = current;
+    const ok = info.solKeys.has(moveKey(move)) || (info.mate && /#$/.test(move.san));   // any mate is a fine answer in a mate puzzle
     if (ok) return onCorrect(move);
-    onWrong(move, san);
+    onWrong(move);
     return false;
   }
 
@@ -165,45 +217,44 @@ export function startLesson({ lesson, unit, mount, onExit }) {
     locked = true;
     board.setInteractive(false);
     play("move");
-    setTimeout(() => play("correct"), 150);
+    later(() => play("correct"), 150);
     const p = current.puzzle;
     setMascot(mascot, "happy");
     done++;
-    progressFill.style.width = `${(done / (total + extras)) * 100}%`;
+    updateProgress();
     // Highlight the destination + show the sheet once the piece has landed.
-    setTimeout(() => {
+    later(() => {
       showSheet("good", current.retry ? "Got it this time!" : pick(PRAISE), p.explain || "", "Continue", next);
     }, 420);
     return true;
   }
 
-  function onWrong(move, san) {
+  function onWrong(move) {
     locked = true;
     board.setInteractive(false);
-    const p = current.puzzle;
+    const { puzzle: p, info } = current;
     mistakes++;
-    missed.add(p.id);
+    missed.add(p);
     play("wrong");
     setMascot(mascot, "oops");
 
     // Explanation priority: tailored puzzle text -> automatic feedback -> generic.
-    let msg = null;
-    if (p.wrong) {
-      for (const [k, v] of Object.entries(p.wrong)) if (normSan(k) === san) msg = v;
-    }
-    if (!msg) msg = explainWrongMove(p.fen, move.san, { mateLesson: isMatePuzzle(p) });
+    let msg = info.wrong.get(moveKey(move)) || null;
+    if (!msg) msg = explainWrongMove(p.fen, move.san, { mateLesson: info.mate });
     if (!msg) msg = "Not quite! " + (p.hint || "Take another look at the board.");
 
-    // Re-queue at the end (once; a copy may already be waiting).
-    if (!queue.slice(1).some((q) => q.puzzle === p)) {
-      queue.push({ puzzle: p, retry: true });
+    // Re-queue at the end: each missed puzzle is re-shown at most once.
+    if (!requeued.has(p)) {
+      requeued.add(p);
+      queue.push({ puzzle: p, info, retry: true });
       extras++;
-      progressFill.style.width = `${(done / (total + extras)) * 100}%`;
+      updateProgress();
     }
-    setTimeout(() => showSheet("bad", pick(CHEER), msg, "Try again", retry), 560);
+    later(() => showSheet("bad", pick(CHEER), msg, "Try again", retry), 560);
   }
 
   function retry() {
+    if (!alive) return;
     hideSheet();
     board.setInteractive(true);
     locked = false;
@@ -211,6 +262,7 @@ export function startLesson({ lesson, unit, mount, onExit }) {
   }
 
   function next() {
+    if (!alive) return;
     queue.shift();
     if (queue.length === 0) return finish();
     showPuzzle();
@@ -224,11 +276,15 @@ export function startLesson({ lesson, unit, mount, onExit }) {
     sheetText.textContent = text;
     sheetBtn.textContent = btnLabel;
     sheetBtn.className = "btn btn-big sheet-btn " + (kind === "good" ? "btn-green" : "btn-orange");
-    sheetBtn.onclick = () => { play("tap"); handler(); };
+    // One-shot: the first tap closes the sheet immediately, so a double-tap can't run the handler twice.
+    sheetOpen = true;
+    sheetBtn.onclick = () => { if (!sheetOpen || !alive) return; sheetOpen = false; play("tap"); handler(); };
     screen.classList.add("sheet-open");
     hintBtn.disabled = true;
   }
   function hideSheet() {
+    sheetOpen = false;
+    sheetBtn.onclick = null;
     sheet.classList.remove("show");
     screen.classList.remove("sheet-open");
   }
@@ -238,7 +294,7 @@ export function startLesson({ lesson, unit, mount, onExit }) {
     if (locked) return;
     play("tap");
     const p = current.puzzle;
-    if (!hinted.has(p.id)) { hinted.add(p.id); mistakes++; }
+    if (!hinted.has(p)) { hinted.add(p); mistakes++; }
     bubbleText.textContent = "💡 " + (p.hint || "Look at every piece carefully!");
     setMascot(mascot, "neutral");
   }
@@ -248,7 +304,10 @@ export function startLesson({ lesson, unit, mount, onExit }) {
     showTeach(lesson.teach, { unit, closable: true });
   }
 
+  let quitting = false;
   async function onQuit() {
+    if (quitting || !alive) return;
+    quitting = true;
     play("tap");
     const sheetWasLocked = locked;
     locked = true;
@@ -257,17 +316,20 @@ export function startLesson({ lesson, unit, mount, onExit }) {
       text: "You'll lose your progress in this lesson.",
       yes: "Quit", no: "Keep going", danger: true,
     });
-    if (yes) { board.destroy(); onExit(null); } else locked = sheetWasLocked;
+    quitting = false;
+    if (yes) { leave(); board.destroy(); onExit(null); } else locked = sheetWasLocked;
   }
 
   // ---- finish
   function finish() {
+    leave();
     const stars = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
     const accuracy = Math.round(((total - missed.size) / total) * 100);
     const rec = store.recordLesson(lesson.id, stars);
     showComplete({ stars, accuracy, mistakes, rec });
   }
 
+  let exited = false;
   function showComplete({ stars, accuracy, rec }) {
     play("fanfare");
     confetti();
@@ -285,7 +347,7 @@ export function startLesson({ lesson, unit, mount, onExit }) {
         h("div", { class: "stat-row" },
           h("div", { class: "stat" }, h("div", { class: "stat-num" }, `${accuracy}%`), h("div", { class: "stat-label" }, "Accuracy")),
           h("div", { class: "stat" }, h("div", { class: "stat-num" }, "🔥 " + rec.streak), h("div", { class: "stat-label" }, rec.streakIncreased ? "Streak grew!" : "Day streak"))),
-        h("button", { class: "btn btn-green btn-big complete-btn", onclick: () => { play("tap"); onExit({ stars, accuracy }); } }, "Continue"))));
+        h("button", { class: "btn btn-green btn-big complete-btn", onclick: () => { if (exited) return; exited = true; play("tap"); onExit({ stars, accuracy }); } }, "Continue"))));
   }
 
   // ---- begin: teach cards first time only, then puzzles

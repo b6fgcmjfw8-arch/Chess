@@ -31,12 +31,8 @@ async function boot() {
 /** Stop iOS pinch / double-tap zoom and the rubber-band page scroll while playing. */
 function setupGlobalGuards() {
   ["gesturestart", "gesturechange", "gestureend"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault()));
-  let lastTouch = 0;
-  document.addEventListener("touchend", (e) => {
-    const now = Date.now();
-    if (now - lastTouch < 300 && !e.target.closest("button")) e.preventDefault();
-    lastTouch = now;
-  }, { passive: false });
+  // Double-tap zoom is prevented by `touch-action: manipulation` on html/body (css/style.css), which
+  // iOS Safari honours (it ignores user-scalable=no), so no touchend preventDefault hack is needed.
   // Audio must be unlocked by a user gesture on iOS.
   const once = () => { unlock(); };
   window.addEventListener("pointerdown", once, { passive: true });
@@ -80,7 +76,9 @@ function computeStates() {
 }
 const unlockAllFlag = () => store.unlockAll();
 
+let mapShownAt = 0;
 function showMap({ justCompleted = null } = {}) {
+  mapShownAt = performance.now();
   const flat = computeStates();
   const byLesson = new Map(flat.map((f) => [f.lesson.id, f]));
   const streak = store.getStreak();
@@ -145,7 +143,13 @@ function showMap({ justCompleted = null } = {}) {
   // Bring the current node into view (after layout).
   requestAnimationFrame(() => {
     const target = currentNode || justNode;
-    if (target) path.scrollTop = Math.max(0, target.offsetTop + target.parentElement.offsetTop - path.clientHeight * 0.45);
+    if (target) {
+      const nodeEl = target.querySelector(".node") || target;
+      // Measure relative to the map content (not the viewport) so the screen-in transform can't skew it.
+      const nr = nodeEl.getBoundingClientRect(), mr = inner.getBoundingClientRect();
+      const centreY = (nr.top + nr.height / 2) - mr.top;
+      path.scrollTop = Math.max(0, centreY - path.clientHeight / 2);
+    }
   });
 }
 
@@ -172,6 +176,8 @@ function makeNode(item, i, xPct, yPx, justDone) {
 }
 
 function onNodeTap(item) {
+  // Ignore a stray second tap (e.g. double-tapping Continue) landing on a node under the finger.
+  if (performance.now() - mapShownAt < 600) return;
   play("tap");
   const { state, lesson, unit } = item;
   if (state === "locked") return toast("Finish the earlier lessons first! 🔒");
