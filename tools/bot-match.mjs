@@ -11,7 +11,8 @@ const require = createRequire(import.meta.url);
 export function nodeTransport() {
   const stockfish = require("stockfish");
   let cb = () => {};
-  const sf = stockfish("lite-single", (l) => cb(l));
+  // Defer + split: the Node build calls the listener synchronously from inside processCommand (re-entrancy hazard).
+  const sf = stockfish("lite-single", (l) => { for (const x of String(l).split("\n")) queueMicrotask(() => cb(x)); });
   return { send: (l) => sf.processCommand(l), onLine: (f) => { cb = f; }, terminate: () => { try { sf.terminate(); } catch { /* */ } } };
 }
 export const makeNodeEngine = (o) => createEngine(nodeTransport, o);
@@ -48,7 +49,7 @@ export async function match(engine, a, b, games, seed = 1) {
   return { a, b, games, score, w, d, l, pct: score / games };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const games = Number(process.argv[2] || 24);
   const pairsArg = process.argv[3] || "1-2,2-3,3-4,4-5,5-6";
   const engine = makeNodeEngine({ timeoutMs: 20000 });
