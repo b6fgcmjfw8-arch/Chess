@@ -8,7 +8,7 @@ export default {
       "id": "u5-l1",
       "title": "Discovered Attacks",
       "prompt": "Move one piece to unleash another!",
-      "wrongFallback": "Not quite. Which piece is blocking a friend?",
+      "wrongFallback": "Which piece is blocking a friend?",
       "teach": [
         {
           "title": "Move out of the way!",
@@ -221,7 +221,7 @@ export default {
       "id": "u5-l2",
       "title": "Remove the Defender",
       "prompt": "Take away the guard, then win the piece!",
-      "wrongFallback": "Not quite. Which piece is guarding the target?",
+      "wrongFallback": "Which piece is guarding the target?",
       "teach": [
         {
           "title": "Who is guarding it?",
@@ -495,7 +495,7 @@ export default {
       "id": "u5-l3",
       "title": "Mate in Two",
       "prompt": "Find checkmate in two moves!",
-      "wrongFallback": "Not quite. Look for a forcing check first!",
+      "wrongFallback": "Look for a forcing check first!",
       "teach": [
         {
           "title": "Mate in two",
