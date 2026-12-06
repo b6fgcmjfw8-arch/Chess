@@ -51,3 +51,38 @@ Puzzle ids: `<lesson id>-NN`, e.g. `u2-l3-07`. SAN must match chess.js output ex
 - Black-to-move FENs: Black pieces are lowercase; SAN is always generated from the FEN, so copy it from
   the `--fen` output instead of guessing. The app flips the board automatically.
 - Deep tactics need depth: the verifier uses depth 14; one-move puzzles should not depend on more.
+
+## 2-move puzzles (level 2)
+
+Use `moves` instead of `solutions` (never both):
+
+```js
+{ id: "u5-l2-04", fen: "…",            // player to move
+  moves: ["Bxf6", "Bxf6", "Qxd5"],     // player, opponent reply, player — SAN exactly as chess.js writes it (with + / #)
+  hint: "…", hint2: "…",               // hint for move 1; optional hint2 for move 2
+  step: "Now the bishop has to take back…",   // optional line shown after move 1 lands (default "Good! Now watch…")
+  explain: "…",                        // shown after the final move
+  wrong: { "Qxd5": "…" } }             // SAN keys, may refer to move 1 OR move 2 positions
+```
+
+Verifier checks (`npm run verify`, same command): all three SANs legal in sequence; step 1 is
+engine-best by >=150 cp; the reply is the engine's best reply, and any other reply within 50 cp must still
+leave a clearly winning move (>=150 cp margin); step 2 is best by >=150 cp; mate lessons (u3, u5-l3, and u6-l3
+when the final move mates) need a final move that mates; no unintended mate-in-1 at either player step in
+non-mate lessons; `wrong` keys must be legal at step 1 or step 2 (the verifier prints which).
+It prints top-3 engine moves for step 1, the reply and step 2.
+
+Tools:
+- `node tools/verify-puzzles.mjs --line "<fen>" "<san1>" "<reply>" "<san3>"` ranks the moves at each step
+  of a candidate line (reply and san3 optional). Use it while designing.
+- `--fen "<fen>"` still ranks one position. `--dir <folder>` loads u1..u6 from another folder (scratch tests).
+
+Tips:
+- Best 2-move puzzles have a **forced or obvious reply** (a check with one escape, a recapture, a king
+  that must step aside). A reply the computer could vary makes the kid's plan unreliable.
+- Reply-capture puzzles: the reply is usually a recapture; make sure not-recapturing is clearly worse for the opponent.
+- Material imbalance rule still applies at both steps (everything must not win).
+- Put the line in the explanation: "Rook sacrifice, king takes, then queen mates" — truthfully.
+- `after` arrows are drawn after the final move; `highlights`/`arrows` apply to the starting position.
+- Mate-in-2 puzzles: step 1 must not have an equally fast mate-in-2 alternative (the verifier flags it);
+  mate lessons accept ANY mating final move, so alternative final mates are fine.
