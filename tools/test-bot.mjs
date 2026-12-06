@@ -1,6 +1,6 @@
 // Node tests for engine wrapper, bot selection and blunder coach. Usage: node tools/test-bot.mjs
 import { makeNodeEngine, rngFrom } from "./bot-match.mjs";
-import { review } from "../js/coach.js";
+import { review, winningCaptures, isFreeCapture } from "../js/coach.js";
 import { chooseMove, selectMove, findMateIn1, LEVELS } from "../js/bot.js";
 import { Chess } from "../js/vendor/chess.js";
 
@@ -115,6 +115,26 @@ for (const c of CASES) {
     }
     if (r.betterMove) ok(new Chess(c.fen).moves().includes(r.betterMove), "  betterMove is legal");
   }
+}
+// well ahead: still warns when the queen hangs; stays quiet when merely ahead and playing fine
+{
+  const g = new Chess(); for (const m of "e4 e5 Nf3 Qh4 Nxh4 d6".split(" ")) g.move(m);
+  const r = await review(g.fen(), "Qg4", { engine });
+  ok(r && r.severity === "blunder" && truthful(r.message, g.fen(), "Qg4"), "ahead by a queen, hangs queen -> warns (truthful)", JSON.stringify(r));
+  ok((await review(g.fen(), "Nf3", { engine })) === null, "ahead, sensible retreat -> null");
+  // fork message: concrete and true
+  const ff = "r1bqkbnr/pppp1ppp/2n5/8/3p4/2P2P1N/PP2P1PP/R1BQKB1R w KQkq - 1 6";
+  const fr = await review(ff, "Bh6", { engine });
+  ok(fr && /The queen can move to h4 and attack your bishop and your knight/.test(fr.message), "fork named concretely", JSON.stringify(fr));
+  const c = new Chess(ff); c.move("Bh6"); c.move({ from: "d8", to: "h4" });
+  const fl = new Chess(c.fen().replace(" w ", " b ").replace(/ [a-h][36] /, " - "));
+  const att = fl.moves({ verbose: true }).filter((m) => m.from === "h4" && m.captured).map((m) => m.to);
+  ok(att.includes("h6") && att.includes("h3"), "  fork claim verified by chess.js", att.join());
+  // free-capture helper
+  const fc = "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2";
+  ok(winningCaptures("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3").length === 0, "winningCaptures: none in a quiet position");
+  const free = "4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1";
+  ok(isFreeCapture(free, "d1d5") && winningCaptures(free).length === 1, "isFreeCapture: rook takes undefended queen");
 }
 // opts.analysisBefore is honoured (no second analysis of fenBefore)
 {

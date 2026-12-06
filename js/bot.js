@@ -3,6 +3,7 @@
 //   import { chooseMove } from "./bot.js";
 //   const { uci, san } = await chooseMove(fen, 3);       // always resolves with a legal move (if any exists)
 //
+// Tuned against a casual-kid model (see tools/kid-sim.mjs), NOT bot-vs-bot strength.
 // Strength comes from MultiPV candidates at low depth, sampled by eval loss with a per-level temperature,
 // plus a per-level chance of a deliberate "blunder" (a clearly worse candidate). Opening moves get a small
 // "looks like chess" bonus. The selection logic (selectMove) is pure and takes an injected rng so that
@@ -15,12 +16,12 @@ import * as defaultEngine from "./engine.js";
 // blunderP: chance to deliberately pick one of the clearly worse candidates; maxLoss: never pick moves
 // losing more than this (keeps them human-looking) except via blunders; mateIn1: always take mate in one.
 export const LEVELS = {
-  1: { depth: 1, multipv: 10, temp: 260, blunderP: 0.45, blunderMin: 150, blunderMax: 800, mateIn1: false },
-  2: { depth: 1, multipv: 8, temp: 170, blunderP: 0.30, blunderMin: 150, blunderMax: 700, mateIn1: false },
-  3: { depth: 2, multipv: 6, temp: 120, blunderP: 0.18, blunderMin: 150, blunderMax: 600, mateIn1: true },
-  4: { depth: 3, multipv: 5, temp: 80, blunderP: 0.10, blunderMin: 150, blunderMax: 500, mateIn1: true },
-  5: { depth: 4, multipv: 4, temp: 55, blunderP: 0.06, blunderMin: 150, blunderMax: 400, mateIn1: true },
-  6: { depth: 5, multipv: 4, temp: 38, blunderP: 0.03, blunderMin: 150, blunderMax: 300, mateIn1: true },
+  1: { depth: 1, multipv: 10, temp: 250, blunderP: 0.45, blunderMin: 150, blunderMax: 800, mateIn1: false },
+  2: { depth: 1, multipv: 8, temp: 110, blunderP: 0.1, blunderMin: 150, blunderMax: 700, mateIn1: false },
+  3: { depth: 2, multipv: 6, temp: 150, blunderP: 0.15, blunderMin: 150, blunderMax: 600, mateIn1: true },
+  4: { depth: 2, multipv: 6, temp: 125, blunderP: 0.12, blunderMin: 150, blunderMax: 600, mateIn1: true },
+  5: { depth: 2, multipv: 6, temp: 105, blunderP: 0.1, blunderMin: 150, blunderMax: 600, mateIn1: true },
+  6: { depth: 2, multipv: 6, temp: 90, blunderP: 0.085, blunderMin: 150, blunderMax: 500, mateIn1: true },
 };
 
 const MATE_CP = 3000;
