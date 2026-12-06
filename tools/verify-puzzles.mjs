@@ -240,7 +240,7 @@ function staticChecks(puzzle, lesson, unit, ids) {
 async function checkPuzzle(puzzle, lesson, unit, ids) {
   const { errs, warns, legal } = staticChecks(puzzle, lesson, unit, ids);
   const res = { id: puzzle.id || "(no id)", errs, warns, moves: [], best: null, cached: false, ms: 0 };
-  if (errs.some((e) => /^(missing|FEN|need exactly|position is already|duplicate puzzle|flipped)/.test(e)) || !legal) return res;
+  if (errs.some((e) => /^(missing|FEN|need exactly|position is already|duplicate puzzle|flipped|side NOT to move)/.test(e)) || !legal) return res;
 
   const isMateLesson = unit.id === "u3";
   const mating = legal.filter((m) => m.san.endsWith("#")).map((m) => m.san);
