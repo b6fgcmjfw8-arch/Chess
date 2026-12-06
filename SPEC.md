@@ -185,3 +185,99 @@ Fall back to the generic message if nothing confident applies.
 ### Dev conveniences
 - `?unlockall=1` URL param unlocks every lesson (for testing).
 - `npm run serve` serves the folder locally (e.g. `npx http-server -c-1` or a tiny node script).
+
+---
+
+# Version 2: Level 2 + Boss games
+
+## Parent decisions (v2, do not change)
+- Next level = **2 units**, same difficulty step as before ("about right"), same review rigor.
+- Some puzzles are **2-move**: player move → computer reply → player's winning move.
+- **Boss game** at the end of **every unit (1–6)**: a full game vs a bot from the starting position.
+  Optional (never blocks progress), replayable, trophy for a win. Bot gets a bit stronger each unit.
+- In boss games, after the kid makes a **really bad move**, Pip explains why and offers
+  **"Take it back"** or **"Keep playing"**.
+
+## Curriculum v2
+| Unit | Title | Lessons |
+|---|---|---|
+| u5 | Sharper Tricks | l1 Discovered Attacks · l2 Remove the Defender · l3 Mate in Two · Unit Challenge |
+| u6 | Start & Finish | l1 Opening Traps · l2 Promote! · l3 Endgame Mates · Unit Challenge |
+
+10 puzzles per lesson (lesson shows 8). Mix of 1-move and 2-move puzzles (2-move common in
+u5-l2, u5-l3; present in others where natural). ~25% Black to move (never puzzle 01, never slots 1–2).
+All v1 content rules apply (truthful plain-language text ≤130 chars, no bare notation, highlights
+optional, puzzle 01 = easiest White example, no teach board identical to a puzzle).
+
+Lesson ideas:
+- **Discovered Attacks**: move one piece out of the way so another attacks; discovered check wins material.
+- **Remove the Defender**: capture or chase away the piece guarding something, then win it (often 2-move).
+- **Mate in Two**: a forcing first move (often a check or a sacrifice) then mate (2-move).
+- **Opening Traps**: punish a common opening blunder (early queen raid, hanging piece, f7/f2 weakness),
+  and stop Scholar's mate-style threats. Positions must have a clearly best move (opening positions often
+  have many equal moves — avoid those).
+- **Promote!**: pawn races, push to queen, stop the enemy pawn (square of the pawn), breakthroughs.
+- **Endgame Mates**: K+Q vs K and K+R vs K mates (1- and 2-move), and "don't stalemate!" puzzles where a
+  natural move stalemates and only the right move wins (teach what stalemate is).
+
+## 2-move puzzle format
+```js
+{
+  id: "u5-l2-04",
+  fen: "…",                         // player to move
+  moves: ["Bxf6", "Bxf6", "Qxd5"],  // player, opponent reply, player (SAN, exactly as chess.js writes it)
+  hint: "…",                        // hint for the first move
+  hint2: "…",                       // optional hint for the second move
+  step: "…",                        // optional short line shown after move 1 lands, e.g. "Now the bishop has to take back…"
+  explain: "…",                     // shown after the final move
+  wrong: { "Qxd5": "…" },           // messages for wrong moves at ANY step (SAN keys)
+  highlights: [], arrows: [], after: []   // as in v1 (optional)
+}
+```
+1-move puzzles keep the v1 format (`solutions`). A puzzle has either `solutions` or `moves`, never both.
+In mate lessons (u3, u5-l3, u6-l3 when the final move mates) any checkmating final move is accepted.
+
+App behaviour for 2-move puzzles: after a correct first move, Pip says the `step` line (or "Good! Now watch…"),
+the opponent's reply animates (~600 ms), then the player finds the final move. A wrong move at either step
+works like v1 (snap back, explanation, retry that step; puzzle counts as missed for stars/re-queue).
+
+Verifier rules for 2-move puzzles:
+1. All SANs legal in sequence.
+2. Step 1: `moves[0]` is engine-best and every other move is ≥150 cp worse (mate scores as in v1).
+3. Opponent reply: `moves[1]` must be the engine's best reply, and no other reply may be within 50 cp of it
+   unless the final move wins at least as clearly after that reply too (otherwise the kid's plan depends on a
+   reply the computer might not choose) — simplest: choose positions where the reply is forced or obvious.
+4. Step 2: `moves[2]` is engine-best by ≥150 cp; in mate lessons it must mate.
+5. Non-mate lessons: no unintended mate-in-1 at either player step.
+
+## Boss games
+- Map: after each unit's Unit Challenge node, a **Boss** node (trophy-style, distinct look) with a friendly bot
+  name and level. Unlocked once that unit's Unit Challenge is completed. Shows a trophy when beaten.
+  Never blocks the next unit.
+- Game screen: board (player picks White, Black or Random before the game; default White), Pip with short
+  comments, captured pieces + material score using piece values (+3 etc.), "check!" indication,
+  Resign / New game. Bot "thinks" for at least ~600 ms per move. Auto-queen on promotion.
+  The game in progress is saved and can be resumed. End screen: win (trophy, confetti), draw (explain the
+  reason: stalemate / repetition / not enough pieces / 50 moves), loss (kind, encouraging, "Try again").
+- **Engine**: Stockfish (from the `stockfish` npm package) running in a **Web Worker** in the browser, using a
+  single-threaded build that does NOT need SharedArrayBuffer / cross-origin isolation (GitHub Pages can't send
+  COOP/COEP headers). Vendored under `js/vendor/stockfish/`, precached for offline play.
+- **Bot strength ladder** (levels 1–6 = units 1–6): level 1 is very weak (often leaves pieces hanging), level 6 is
+  roughly a solid club beginner. Implemented by sampling among MultiPV candidates by eval loss with a per-level
+  "temperature" plus occasional deliberate blunders, at low depth. Calibrated so each level clearly beats the
+  previous one in bot-vs-bot matches.
+- **Blunder coach**: after each kid move, compare engine eval before/after (side-to-move perspective, depth ~10).
+  A "really bad move" = loses ≥ 250 cp (≈ a piece) while the game isn't already decided (|eval| < 800 before), or
+  allows a forced mate the kid didn't have to allow, or misses a mate-in-1 he had. Pip explains in kid language
+  (e.g. "Careful! The knight on f6 can take your queen.", "Oh no — that lets Black checkmate you!",
+  "You had a checkmate there! Want to look again?") and offers **Take it back** (undo his move) or **Keep playing**.
+  Messages must be truthful (reuse js/feedback.js logic; when unsure say less). Not more than one popup per move.
+- Engine API (`js/engine.js`): `init()`, `analyse(fen, {depth, multipv}) → [{uci, san, cp|mate, pv}]`,
+  `stop()`. Bot API (`js/bot.js`): `chooseMove(fen, level) → {uci, san}`. Coach API (`js/coach.js`):
+  `review(fenBefore, moveSan) → null | {severity, message}`.
+
+## Release safety (v2)
+The live site (GitHub Pages) serves the development branch and a child is using it. Until the PM flips the
+switch, **units 5–6 and boss games are only visible with `?beta=1`** (persisted in localStorage key
+`cq-beta`, cleared by `?beta=0`). Existing v1 behaviour must be unchanged without the flag. Saved progress
+format must stay backward compatible (add fields; never rename/remove).
