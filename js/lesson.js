@@ -65,13 +65,13 @@ export function showTeach(cards, { unit, closable = false, onDone = () => {} }) 
       b.setHighlights(c.highlights || []);
       b.setArrows(c.arrows || []);
     }
-    overlay.append(
+    overlay.append(...[
       closable && h("button", { class: "icon-btn teach-close", "aria-label": "Close", onclick: () => { play("tap"); close(); } }, "✕"),
       card,
       h("div", { class: "teach-footer" },
         h("div", { class: "dots" }, cards.map((_, k) => h("span", { class: "dot" + (k === i ? " on" : "") }))),
         h("button", { class: "btn btn-green btn-big", onclick: () => { play("tap"); if (last) close(); else { i++; render(); } } },
-          last ? (closable ? "Got it!" : "Let's go!") : "Next")));
+          last ? (closable ? "Got it!" : "Let's go!") : "Next"))].filter(Boolean));
   }
   render();
 }

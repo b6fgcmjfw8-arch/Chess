@@ -10,7 +10,7 @@ let curriculum = [];
 
 // Zig-zag path: horizontal offset (in % of map width) for the n-th node of a unit.
 const WIGGLE = [0, 15, 24, 15, 0, -15, -24, -15];
-const ROW_H = 132;
+const ROW_H = 188;
 const ICONS = ["wP", "wN", "wR"];
 
 // ------------------------------------------------------------------ boot
@@ -166,7 +166,7 @@ function makeNode(item, i, xPct, yPx, justDone) {
   const wrap = h("div", { class: "node-wrap", style: { left: `${xPct}%`, top: `${yPx}px` } },
     state === "current" && h("div", { class: "start-bubble" }, "START"),
     btn,
-    h("div", { class: "node-title" }, state === "soon" ? `${lesson.title} · soon` : lesson.title),
+    h("div", { class: "node-title" }, lesson.title),
     state === "done" && starsRow(result.stars, "small"));
   return wrap;
 }
