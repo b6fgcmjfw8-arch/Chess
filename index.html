@@ -7,6 +7,9 @@
   <meta name="theme-color" content="#7b4dff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
+  <!-- "default" keeps a readable (dark-text) status bar over our cream background; the page then starts below it,
+       and css pads with env(safe-area-inset-top) only for notched/cover cases, so the top gap is never doubled.
+       ("black-translucent" would force white status text on cream.) -->
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Chess Quest">
   <meta name="format-detection" content="telephone=no">

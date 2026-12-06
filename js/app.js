@@ -19,6 +19,8 @@ const DEFAULT_ICONS = {
   "u3-l1": "wQ", "u3-l2": "wR", "u3-l3": "wK",
   "u4-l1": "wN", "u4-l2": "wB", "u4-l3": "wR",
 };
+// Unit banner pieces (a unit can override with `icon: "wQ"`): pawn, rook, king (checkmate), knight (forks).
+const UNIT_ICONS = { u1: "wP", u2: "wR", u3: "wK", u4: "wN" };
 const FALLBACK_ICONS = ["wP", "wN", "wR"];
 function lessonIcon(lesson, i) {
   if (lesson.icon) return lesson.icon;
@@ -128,7 +130,7 @@ function showMap({ justCompleted = null, unlocked = false } = {}) {
         h("div", { class: "unit-label" }, `Unit ${ui + 1}`),
         h("div", { class: "unit-title" }, unit.title),
         h("div", { class: "unit-sub" }, unit.subtitle || "")),
-      h("div", { class: "unit-piece" }, h("img", { src: `assets/pieces/${["wP", "wN", "wQ", "wK"][ui % 4]}.svg`, alt: "" }))));
+      h("div", { class: "unit-piece" }, h("img", { src: `assets/pieces/${unit.icon || UNIT_ICONS[unit.id] || "wP"}.svg`, alt: "" }))));
 
     const unitEl = h("div", { class: "unit-path" + (welcome && ui === 0 ? " with-welcome" : ""), style: { "--unit": unit.color, height: `${lessons.length * ROW_H}px` } });
     // dotted connector line behind the nodes (percent-based x, so it scales with the width)
@@ -224,6 +226,13 @@ function makeNode(item, i, xPct, yPx, justDone, unlocking = false) {
     btn.replaceChildren(nodeFace(item, i, "current"));
     if (bubble) { bubble.classList.remove("hidden"); bubble.classList.add("drop-in"); }
     play("unlock");
+    // ring pulse + a burst of sparkles around the node
+    btn.append(h("span", { class: "unlock-ring" }));
+    for (let k = 0; k < 8; k++) {
+      const ang = (k / 8) * Math.PI * 2 + 0.3, dist = 62 + (k % 2) * 16;
+      btn.append(h("span", { class: "spark", style: { "--dx": `${Math.cos(ang) * dist}px`, "--dy": `${Math.sin(ang) * dist}px`, animationDelay: `${(k % 3) * 0.04}s` } }, "✦"));
+    }
+    setTimeout(() => btn.querySelectorAll(".spark, .unlock-ring").forEach((e) => e.remove()), 1200);
   };
   return wrap;
 }

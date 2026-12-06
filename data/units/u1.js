@@ -13,6 +13,7 @@ export default {
           "title": "What are pieces worth?",
           "text": "Every piece has points: Pawn = 1, Knight = 3, Bishop = 3, Rook = 5, Queen = 9. The King is priceless. Never lose him!",
           "fen": "4k3/8/8/8/8/8/PNBRQ3/4K3 w - - 0 1",
+          "labels": { "a2": "1", "b2": "3", "c2": "3", "d2": "5", "e2": "9" },
           "highlights": [
             "a2",
             "b2",
@@ -156,6 +157,7 @@ export default {
           "title": "Grab the biggest!",
           "text": "Sometimes you can capture more than one thing. Take the one worth the most points, as long as it is safe! Here the bishop can take a rook (5) or a pawn (1).",
           "fen": "4k3/p5r1/8/8/3B4/8/8/4K3 w - - 0 1",
+          "labels": { "g7": "5", "a7": "1" },
           "highlights": [
             "g7"
           ],

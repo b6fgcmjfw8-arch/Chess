@@ -55,7 +55,9 @@ function preparePuzzle(puzzle) {
     const m = resolve(k, "wrong-move key");
     if (m) wrong.set(moveKey(m), v);
   }
-  return { puzzle, solKeys, wrong, mate: allMate, turn: new Chess(fen).turn() };
+  // "every solution is a capture" lets us give truthful generic feedback to a non-capturing wrong move
+  const allCapture = [...(puzzle.solutions || [])].every((sn) => { try { return !!new Chess(fen).move(sn).captured; } catch { return false; } });
+  return { puzzle, solKeys, wrong, mate: allMate, allCapture, turn: new Chess(fen).turn() };
 }
 
 /** All puzzles a lesson (or unit challenge) can draw from. */
@@ -70,7 +72,7 @@ export function puzzlePool(lesson, unit) {
  * Show teach cards in a full-screen overlay.
  * onDone() is called after the last card. If `closable`, there is an X (used by the Tip button).
  */
-export function showTeach(cards, { unit, closable = false, onDone = () => {} }) {
+export function showTeach(cards, { unit, label = "", closable = false, onDone = () => {} }) {
   let i = 0;
   const overlay = h("div", { class: "teach", style: { "--unit": unit.color } });
   document.body.appendChild(overlay);
@@ -92,7 +94,7 @@ export function showTeach(cards, { unit, closable = false, onDone = () => {} }) 
     const card = h("div", { class: "teach-card card-in" },
       h("div", { class: "teach-head" },
         mascotImg(i === 0 ? "happy" : "neutral", "teach-mascot"),
-        h("h2", {}, c.title)),
+        h("div", { class: "teach-titles" }, label && h("div", { class: "teach-lesson" }, label), h("h2", {}, c.title))),
       h("p", { class: "teach-text" }, c.text));
     if (c.fen) {
       const holder = h("div", { class: "teach-board" });
@@ -107,7 +109,7 @@ export function showTeach(cards, { unit, closable = false, onDone = () => {} }) 
       closable && h("button", { class: "icon-btn teach-close", "aria-label": "Close", onclick: () => { if (!tapOk()) return; play("tap"); close(); } }, "✕"),
       card,
       h("div", { class: "teach-footer" },
-        h("div", { class: "dots" }, cards.map((_, k) => h("span", { class: "dot" + (k === i ? " on" : "") }))),
+        cards.length > 1 && h("div", { class: "dots" }, cards.map((_, k) => h("span", { class: "dot" + (k === i ? " on" : "") }))),
         h("button", { class: "btn btn-green btn-big", onclick: () => { if (!tapOk()) return; play("tap"); if (last) close(); else { i++; render(); } } },
           last ? (closable ? "Got it!" : "Let's go!") : "Next"))].filter(Boolean));
   }
@@ -163,17 +165,19 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
   const bubbleText = h("div", { class: "bubble-text" });
   const retryBadge = h("div", { class: "retry-badge hidden" }, "Let's try that one again!");
   const bubbleNote = h("div", { class: "bubble-note hidden" });     // one-time friendly notes
-  const turnChip = h("div", { class: "turn-chip" });
+  const turnChip = h("div", { class: "turn-chip" });             // "You play White/Black" pill (top row)
   const turnIcon = h("img", { class: "turn-icon", alt: "" });
   const turnLabel = h("span", {});
   turnChip.append(turnIcon, turnLabel);
+  const lessonLabel = lesson.review ? "" : `LESSON ${unit.lessons.indexOf(lesson) + 1} · ${lesson.title.toUpperCase()}`;
   const sheetChip = h("div", { class: "combo-chip hidden" });
   const progressFill = h("div", { class: "progress-fill" });
   const progress = h("div", { class: "progress" }, progressFill);
   const boardHolder = h("div", { class: "board-holder" });
-  const hintBtn = h("button", { class: "btn btn-yellow btn-action", onclick: onHint }, h("span", { class: "ico" }, "💡"), "Hint");
+  const hintLabel = h("span", {}, "Hint");
+  const hintBtn = h("button", { class: "btn btn-yellow btn-action", onclick: onHint }, h("span", { class: "ico" }, "💡"), hintLabel);
   const tipBtn = hasTeach && h("button", { class: "btn btn-blue btn-action", onclick: onTip }, h("span", { class: "ico" }, "📖"), "Tip");
-  const sheetIcon = h("div", { class: "sheet-icon" });
+  const sheetIcon = mascotImg("happy", "sheet-pip");       // Pip pops over the sheet edge (happy on correct, oops on wrong)
   const sheetTitle = h("div", { class: "sheet-title" });
   const sheetText = h("div", { class: "sheet-text" });
   const sheetBtn = h("button", { class: "btn btn-big sheet-btn" });
@@ -183,11 +187,10 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
   const screen = h("div", { class: "screen lesson", style: { "--unit": unit.color } },
     h("header", { class: "lesson-top" },
       h("button", { class: "icon-btn", "aria-label": "Quit lesson", onclick: onQuit }, "✕"),
-      progress),
+      progress, turnChip),
     h("section", { class: "lesson-panel" },
       h("div", { class: "coach" }, mascot,
         h("div", { class: "bubble" }, bubbleNote, bubbleText, retryBadge)),
-      turnChip,
       h("div", { class: "lesson-actions" }, hintBtn, tipBtn)),
     boardHolder,
     sheet);
@@ -210,10 +213,12 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     locked = false;
     const turn = board.turn;
     turnChip.className = "turn-chip " + (turn === "w" ? "white" : "black");
-    turnIcon.src = `assets/pieces/${turn === "w" ? "bK" : "wK"}.svg`;     // king that contrasts with the pill
+    turnIcon.src = `assets/pieces/${turn === "w" ? "wK" : "bK"}.svg`;     // your own king
     turnLabel.textContent = turn === "w" ? "You play White" : "You play Black";
     clearTimeout(noteTimer); restoreText = null;
     setBubble(p.prompt || lesson.prompt || "Find the best move!");
+    board.setHighlights(p.highlights || []);          // optional per-puzzle markers (e.g. the threatened piece)
+    board.setArrows(p.arrows || []);
     // First Black-to-move puzzle ever: a one-time friendly heads-up.
     if (turn === "b" && !store.getFlag("blackIntro")) {
       store.setFlag("blackIntro");
@@ -222,13 +227,15 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     }
     retryBadge.classList.toggle("hidden", !current.retry);
     hintBtn.disabled = false;
+    setHintUsed(false);
     hideSheet();
     setMascot(mascot, "neutral");
     screen.classList.remove("done");
     updateProgress();
   }
 
-  function setBubble(text) { bubbleText.textContent = text; bubbleNote.classList.add("hidden"); }
+  function setHintUsed(used) { hintBtn.classList.toggle("used", used); hintLabel.textContent = used ? "Hint ✓" : "Hint"; }
+  function setBubble(text) { bubbleText.textContent = text; bubbleText.classList.toggle("long", text.length > 70); bubbleNote.classList.add("hidden"); }
   function setNote(text) { bubbleNote.textContent = text; bubbleNote.classList.remove("hidden"); }
 
   function updateProgress() {
@@ -263,13 +270,13 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     updateProgress();
     // Captures float their point value up from the captured square.
     const worth = move && move.captured ? PIECE_VALUE[move.captured] : 0;
-    if (worth) later(() => board.floatText(move.to, `+${worth}`), 220);
+    if (worth) later(() => board.floatText(move.to, `+${worth}`), 120);
     // Show the sheet once the piece has landed.
     later(() => {
       sheetChip.classList.toggle("hidden", combo < 3);
       sheetChip.textContent = `🔥 ${combo} in a row!`;
       showSheet("good", current.retry ? "Got it this time!" : pick(PRAISE), p.explain || "", "Continue", next);
-    }, 420);
+    }, worth ? 750 : 420);      // after a capture, wait so the "+N" float is seen before the sheet slides up
     return true;
   }
 
@@ -287,6 +294,7 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     // Explanation priority: tailored puzzle text -> automatic feedback -> generic.
     let msg = info.wrong.get(moveKey(move)) || null;
     if (!msg) msg = explainWrongMove(p.fen, move.san, { mateLesson: info.mate });
+    if (!msg && info.allCapture && !move.captured) msg = "That move doesn't capture anything. Look for a capture!";
     if (!msg) msg = p.hint ? "Hint: " + p.hint : "Take another look at the board.";
 
     // Re-queue at the end: each missed puzzle is re-shown at most once.
@@ -303,6 +311,7 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     if (!alive) return;
     hideSheet();
     board.setMarks([]);
+    hintBtn.disabled = false;                 // showSheet() disabled it; Hint works again after a wrong move
     board.setInteractive(true);
     locked = false;
     setMascot(mascot, "neutral");
@@ -319,7 +328,7 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
   function showSheet(kind, title, text, btnLabel, handler) {
     sheet.className = "sheet show " + kind;
     if (kind !== "good") sheetChip.classList.add("hidden");
-    sheetIcon.textContent = kind === "good" ? "✓" : "!";
+    setMascot(sheetIcon, kind === "good" ? "cheer" : "oops");
     sheetTitle.textContent = title;
     sheetText.textContent = text;
     sheetBtn.textContent = btnLabel;
@@ -347,6 +356,10 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     setBubble("💡 " + (p.hint || "Look at every piece carefully!"));
     if (!store.getFlag("hintNote")) { store.setFlag("hintNote"); setNote(HINT_NOTE); }   // one-time reassurance
     setMascot(mascot, "neutral");
+    // Visual hint too: pulse the square of the piece to move.
+    const from = [...current.info.solKeys][0].slice(0, 2);
+    board.setHighlights([...(p.highlights || []), from]);
+    setHintUsed(true);
   }
 
   /** Player tapped a piece they can't move: wobble (board) + a short reminder, then restore the bubble. */
@@ -355,17 +368,19 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     if (locked || !alive) return;
     const side = board.turn === "w" ? "white" : "black";
     if (restoreText === null) restoreText = bubbleText.textContent;     // keep the first text across repeated taps
-    bubbleText.textContent = `Move a ${side} piece — then tap the one you want to capture!`;
+    const mine = side === "white" ? "black" : "white";
+    bubbleText.textContent = `That's a ${mine} piece! You play ${side[0].toUpperCase() + side.slice(1)} — tap one of your ${side} pieces first.`;
+    bubbleText.classList.toggle("long", true);
     clearTimeout(noteTimer);
     noteTimer = setTimeout(() => {
-      if (alive && restoreText !== null) bubbleText.textContent = restoreText;
+      if (alive && restoreText !== null) { bubbleText.textContent = restoreText; bubbleText.classList.toggle("long", restoreText.length > 70); }
       restoreText = null;
     }, 3000);
   }
 
   function onTip() {
     play("tap");
-    showTeach(lesson.teach, { unit, closable: true });
+    showTeach(lesson.teach, { unit, label: lessonLabel, closable: true });
   }
 
   let quitting = false;
@@ -427,7 +442,7 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     store.markTeachSeen(lesson.id);
     showPuzzle();
     locked = true; board.setInteractive(false);
-    showTeach(lesson.teach, { unit, onDone: () => { locked = false; board.setInteractive(true); } });
+    showTeach(lesson.teach, { unit, label: lessonLabel, onDone: () => { locked = false; board.setInteractive(true); } });
   } else {
     showPuzzle();
   }
