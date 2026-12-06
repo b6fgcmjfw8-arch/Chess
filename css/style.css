@@ -228,11 +228,16 @@ button { font-family: inherit; }
 .turn-icon { width: 26px; height: 26px; flex: none; }
 .turn-chip.attn { animation: chipAttn 1s ease-in-out 3; }
 @keyframes chipAttn { 50% { transform: scale(1.1); } }
-.bubble-note { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 8px); z-index: 4; box-shadow: 0 3px 0 rgba(0,0,0,.12); font-size: 17px; line-height: 1.25; font-weight: 900; color: #8f4a00; background: #fff0d6; border-radius: 12px; padding: 6px 12px; }
+.bubble-note { font-size: 17px; line-height: 1.25; font-weight: 900; color: #8f4a00; background: #fff0d6; border-radius: 12px; padding: 6px 12px; }
 .board-holder { grid-area: board; width: var(--bs); height: var(--bs); }
 .lesson-actions { grid-area: actions; align-self: center; display: flex; gap: 14px; justify-content: center; width: 100%; }
 .btn-action { min-width: 150px; min-height: 58px; font-size: 17px; }
 .btn-action .ico { margin-right: 8px; letter-spacing: 0; }
+
+/* Portrait: one-time notes float in the empty dock under Hint/Tip so the coach row (and board) never shifts. */
+@media (max-aspect-ratio: 11/10) {
+  .bubble-note { position: fixed; left: 24px; right: 24px; bottom: calc(var(--safe-b) + 22px); z-index: 4; font-size: 18px; text-align: center; box-shadow: 0 4px 0 rgba(0,0,0,.12); animation: chipPop .4s cubic-bezier(.3, 1.6, .5, 1); }
+}
 
 /* landscape: board left, panel right */
 @media (min-aspect-ratio: 11/10) {
