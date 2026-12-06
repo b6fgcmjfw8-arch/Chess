@@ -1,0 +1,15 @@
+{
+  "name": "chess-quest",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Chess Quest - a kids' chess trainer web app",
+  "scripts": {
+    "verify": "node tools/verify-puzzles.mjs",
+    "serve": "node tools/serve.mjs"
+  },
+  "devDependencies": {
+    "chess.js": "^1.4.0",
+    "stockfish": "^19.0.1"
+  }
+}
