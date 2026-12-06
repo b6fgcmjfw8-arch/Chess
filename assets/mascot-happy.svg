@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- mane -->
+  <path d="M52 50 C30 70 26 120 44 150 C48 120 56 100 70 84 Z" fill="#27b3f7"/>
+  <path d="M148 50 C170 70 174 120 156 150 C152 120 144 100 130 84 Z" fill="#27b3f7"/>
+  <!-- ears -->
+  <path d="M56 70 L52 20 Q70 22 90 52 Z" fill="#f29a45"/><path d="M144 70 L148 20 Q130 22 110 52 Z" fill="#f29a45"/>
+  <path d="M60 58 L58 33 Q68 36 78 52 Z" fill="#ffb8c6"/><path d="M140 58 L142 33 Q132 36 122 52 Z" fill="#ffb8c6"/>
+  <!-- head -->
+  <ellipse cx="100" cy="112" rx="56" ry="66" fill="#f6a653"/>
+  <ellipse cx="100" cy="112" rx="56" ry="66" fill="none" stroke="#d9822b" stroke-width="3"/>
+  <!-- forelock plume -->
+  <path d="M100 52 C84 34 96 14 112 20 C108 30 122 34 112 52 C108 56 104 56 100 52Z" fill="#ffc800"/>
+  <path d="M104 44 C98 34 102 26 110 24" fill="none" stroke="#fff3b0" stroke-width="4" stroke-linecap="round"/>
+  <!-- muzzle -->
+  <ellipse cx="100" cy="150" rx="37" ry="33" fill="#ffd9a8"/>
+  <ellipse cx="86" cy="140" rx="4.5" ry="6" fill="#c9722a"/><ellipse cx="114" cy="140" rx="4.5" ry="6" fill="#c9722a"/>
+  
+      <path d="M58 108 Q72 90 86 108" fill="none" stroke="#2b2140" stroke-width="7" stroke-linecap="round"/>
+      <path d="M114 108 Q128 90 142 108" fill="none" stroke="#2b2140" stroke-width="7" stroke-linecap="round"/>
+      <ellipse cx="57" cy="124" rx="10" ry="6" fill="#ff8fa3" opacity=".8"/><ellipse cx="143" cy="124" rx="10" ry="6" fill="#ff8fa3" opacity=".8"/>
+  <path d="M82 154 Q100 184 118 154 Z" fill="#7a2840" stroke="#2b2140" stroke-width="5" stroke-linejoin="round"/><path d="M92 166 Q100 174 108 166 Q100 160 92 166Z" fill="#ff7b93"/>
+</svg>
