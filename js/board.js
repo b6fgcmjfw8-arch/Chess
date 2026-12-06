@@ -382,6 +382,14 @@ export function createBoard(container, options = {}) {
       setTimeout(() => el.remove(), 1200);
     },
     commitMove,
+    /** Play a move given in SAN (e.g. the opponent's scripted reply) with the normal animation. Returns the move or null. */
+    playSan(san) {
+      let mv = null;
+      try { mv = chess.move(san); } catch { return null; }
+      if (!mv) return null;
+      chess.undo();                      // commitMove re-applies it through the shared animation path
+      return commitMove(mv.from, mv.to) && mv;
+    },
     get turn() { return chess.turn(); },
     get orientation() { return orientation; },
     get fen() { return chess.fen(); },

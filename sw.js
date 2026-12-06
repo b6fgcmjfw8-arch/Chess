@@ -9,22 +9,29 @@
 // * Install precaches every app file (OPTIONAL_FILES are tolerated if missing). Failures are logged; if any file fails the install is aborted
 //   (the previous worker keeps serving) rather than silently producing an incomplete offline copy.
 
-const VERSION = "v5";
+const VERSION = "v6";
 const CACHE = `chessquest-${VERSION}`;
 
 const FILES = [
-  "./", "index.html", "manifest.webmanifest", "css/style.css",
+  "./", "index.html", "manifest.webmanifest", "css/style.css", "css/game.css",
   "js/app.js", "js/board.js", "js/lesson.js", "js/storage.js", "js/sound.js", "js/feedback.js",
-  "js/confetti.js", "js/ui.js", "js/vendor/chess.js",
-  "data/curriculum.js", "data/units/u1.js", "data/units/u2.js", "data/units/u3.js", "data/units/u4.js",
+  "js/confetti.js", "js/ui.js", "js/game.js", "js/vendor/chess.js",
+  "data/curriculum.js", "data/units/u1.js", "data/units/u2.js", "data/units/u3.js", "data/units/u4.js", "data/units/u5.js", "data/units/u6.js",
   "assets/mascot.svg", "assets/mascot-happy.svg", "assets/mascot-oops.svg",
+  ...[1, 2, 3, 4, 5, 6].map((n) => `assets/boss/bot${n}.svg`),
   "assets/icons/apple-touch-icon.png", "assets/icons/icon-192.png", "assets/icons/icon-512.png",
   "assets/icons/icon-maskable-512.png",
   ...["w", "b"].flatMap((c) => ["K", "Q", "R", "B", "N", "P"].map((p) => `assets/pieces/${c}${p}.svg`)),
 ];
 
 // Nice-to-have files: cached when present, but a missing one never fails the install.
-const OPTIONAL_FILES = ["assets/mascot-wave.svg", "assets/mascot-cheer.svg"];
+// The engine files power boss games (beta): big (the wasm is ~1.8 MB) or possibly late, so they never fail the install;
+// if one is missed here it is cached the first time it is fetched online (network-first), and the bot has a fallback.
+const OPTIONAL_FILES = [
+  "assets/mascot-wave.svg", "assets/mascot-cheer.svg",
+  "js/engine.js", "js/bot.js", "js/coach.js",
+  "js/vendor/stockfish/stockfish-19-lite-single.js", "js/vendor/stockfish/stockfish-19-lite-single.wasm",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

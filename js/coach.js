@@ -43,6 +43,29 @@ function winsMaterial(chess, m) {
   return gain >= 2 && (!recapture || gain > risk);
 }
 
+/** Legal captures for the side to move that win material for sure (piece worth >= 3 taken for free or for a cheaper piece). */
+export function winningCaptures(fen) {
+  try {
+    const chess = new Chess(fen);
+    return chess.moves({ verbose: true }).filter((m) => winsMaterial(chess, m)).map((m) => ({ uci: uciOf(m), san: m.san, from: m.from, to: m.to, piece: m.piece, captured: m.captured }));
+  } catch { return []; }
+}
+/** Is `uci` a capture that wins material for sure in `fen`? */
+export function isFreeCapture(fen, uci) { return winningCaptures(fen).some((m) => m.uci === uci); }
+
+/** After the opponent's move `rm` (already played in `sim`), which of the victim's pieces does the moved piece attack? */
+function forkTargets(sim, rm, victim) {
+  const parts = sim.fen().split(" ");
+  parts[1] = sim.turn() === "w" ? "b" : "w"; parts[3] = "-";
+  let flipped;
+  try { flipped = new Chess(parts.join(" ")); } catch { return []; }
+  const seen = new Map();
+  for (const m of flipped.moves({ verbose: true })) {
+    if (m.from === rm.to && m.captured && m.color !== victim && !m.flags.includes("e")) seen.set(m.to, m.captured);
+  }
+  return [...seen].map(([sq, t]) => ({ sq, t })).filter((x) => x.t !== "p").sort((a, b) => VALUE[b.t] - VALUE[a.t]);
+}
+
 export async function review(fenBefore, moveSan, opts = {}) {
   try {
     const engine = opts.engine || defaultEngine;
@@ -74,6 +97,7 @@ export async function review(fenBefore, moveSan, opts = {}) {
     // If the analysis lists the kid's move (multipv), a small gap needs no second search.
     const listed = before.find((l) => l.uci === uciOf(move));
     if (listed && evalBefore - toCp(listed) < LOSS_THRESHOLD && listed.mate === undefined) return null;
+    const ahead = evalBefore >= DECIDED;
 
     const reply = await engine.analyse(afterFen, { depth, multipv: 1 });
     if (!reply || !reply.length) return null;
@@ -95,16 +119,26 @@ export async function review(fenBefore, moveSan, opts = {}) {
     }
 
     const loss = evalBefore - evalAfter;
-    if (loss < LOSS_THRESHOLD || Math.abs(evalBefore) >= DECIDED) return null;
+    if (loss < LOSS_THRESHOLD) return null;
 
     // 3. Explain with the opponent's best reply.
     const sim = new Chess(afterFen);
     let rm = null;
     try { rm = playUci(sim, r.uci); } catch { rm = null; }
     const base = { severity: "blunder", betterMove: best.san };
+    const bigFree = !!(rm && rm.captured && VALUE[rm.captured] >= 5 && winsMaterial(new Chess(afterFen), rm));
+    // Already well ahead: only speak up when a big chunk is thrown away, or a queen/rook hangs for nothing.
+    if (ahead && !bigFree && !(loss >= 300 && evalAfter < 400)) return null;
     if (rm && rm.captured && winsMaterial(new Chess(afterFen), rm)) {
       const where = rm.flags.includes("e") ? rm.to[0] + rm.from[1] : rm.to;
       return { ...base, message: `Careful! The ${NAMES[rm.piece]} on ${rm.from} can take your ${NAMES[rm.captured]} on ${where}.` };
+    }
+    // A fork: the reply lands a piece that attacks two or more of my non-pawn pieces.
+    if (rm && !rm.captured) {
+      const t = forkTargets(sim, rm, me === "w" ? "w" : "b");
+      if (t.length >= 2 && t.slice(0, 2).every((x) => VALUE[x.t] >= 3)) {
+        return { ...base, message: `Careful! The ${NAMES[rm.piece]} can ${rm.piece === "n" ? "jump" : "move"} to ${rm.to} and attack your ${NAMES[t[0].t]} and your ${NAMES[t[1].t]}.` };
+      }
     }
     // Confirm with the principal variation that material really drops, then say so plainly.
     let swing = 0;

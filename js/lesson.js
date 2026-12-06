@@ -35,29 +35,46 @@ function preparePuzzle(puzzle, srcLesson) {
   const id = puzzle && puzzle.id;
   let fen;
   try { fen = new Chess(puzzle.fen).fen(); } catch (err) { console.error(`[puzzle ${id}] bad FEN, skipping:`, err && err.message); return null; }
-  const resolve = (san, what) => {
-    try { const m = new Chess(fen).move(san); if (m) return m; } catch { /* fall through */ }
-    console.error(`[puzzle ${id}] cannot parse ${what} "${san}" in position ${puzzle.fen}`);
-    return null;
+  const tryMove = (f, san) => { try { return new Chess(f).move(san) || null; } catch { return null; } };
+  /** One player step: solutions (SAN list) + wrong-move texts resolved against position `f`. */
+  const buildStep = (f, sols, wrongObj, what) => {
+    const solKeys = new Set();
+    let allMate = true, allCapture = true;
+    for (const sn of sols) {
+      const m = tryMove(f, sn);
+      if (!m) { console.error(`[puzzle ${id}] cannot parse ${what} "${sn}" in position ${f}`); continue; }
+      solKeys.add(moveKey(m));
+      const c = new Chess(f); c.move(sn);
+      if (!c.isCheckmate()) allMate = false;
+      if (!m.captured) allCapture = false;
+    }
+    if (!solKeys.size) return null;
+    const wrong = new Map();
+    for (const [k, v] of Object.entries(wrongObj || {})) { const m = tryMove(f, k); if (m) wrong.set(moveKey(m), v); }
+    return { fen: f, solKeys, wrong, mate: allMate, allCapture };
   };
-  const solKeys = new Set();
-  let allMate = true;
-  for (const s of puzzle.solutions || []) {
-    const m = resolve(s, "solution");
-    if (!m) continue;
-    solKeys.add(moveKey(m));
-    const c = new Chess(fen); c.move(s);
-    if (!c.isCheckmate()) allMate = false;
+
+  if (Array.isArray(puzzle.moves) && puzzle.moves.length === 3 && !puzzle.solutions) {
+    // 2-move puzzle: player move, scripted opponent reply, player move.
+    const c = new Chess(fen);
+    let m1, reply, m3;
+    try { m1 = c.move(puzzle.moves[0]); reply = c.move(puzzle.moves[1]); } catch { /* handled below */ }
+    if (!m1 || !reply) { console.error(`[puzzle ${id}] cannot play moves ${JSON.stringify(puzzle.moves)} from ${puzzle.fen}`); return null; }
+    const fen2 = c.fen();
+    const s1 = buildStep(fen, [puzzle.moves[0]], puzzle.wrong, "moves[0]");
+    const s2 = buildStep(fen2, [puzzle.moves[2]], puzzle.wrong, "moves[2]");
+    if (!s1 || !s2) { console.error(`[puzzle ${id}] unusable 2-move puzzle, skipping`); return null; }
+    // wrong texts are resolved at the position they apply to; a key legal at both steps applies to both
+    s1.mate = false;                         // step 1 accepts only the scripted move
+    return { puzzle, lesson: srcLesson, ...s1, turn: new Chess(fen).turn(), twoMove: true, replySan: reply.san, step2: s2 };
   }
-  if (!solKeys.size) { console.error(`[puzzle ${id}] no usable solution, skipping`); return null; }
-  const wrong = new Map();
-  for (const [k, v] of Object.entries(puzzle.wrong || {})) {
-    const m = resolve(k, "wrong-move key");
-    if (m) wrong.set(moveKey(m), v);
-  }
+
+  const st = buildStep(fen, puzzle.solutions || [], puzzle.wrong, "solution");
+  if (!st) { console.error(`[puzzle ${id}] no usable solution, skipping`); return null; }
+  // wrong keys that don't parse are reported like before
+  for (const k of Object.keys(puzzle.wrong || {})) if (!tryMove(fen, k)) console.error(`[puzzle ${id}] cannot parse wrong-move key "${k}" in position ${puzzle.fen}`);
   // "every solution is a capture" lets us give truthful generic feedback to a non-capturing wrong move
-  const allCapture = [...(puzzle.solutions || [])].every((sn) => { try { return !!new Chess(fen).move(sn).captured; } catch { return false; } });
-  return { puzzle, lesson: srcLesson, solKeys, wrong, mate: allMate, allCapture, turn: new Chess(fen).turn() };
+  return { puzzle, lesson: srcLesson, ...st, turn: new Chess(fen).turn() };
 }
 
 /** All puzzles a lesson (or unit challenge) can draw from. */
@@ -82,6 +99,7 @@ export function showTeach(cards, { unit, label = "", closable = false, onDone = 
   document.body.appendChild(overlay);
 
   let closed = false;
+  let demoToken = 0;   // cancels a running mini-demo when the card changes
   let lockUntil = 0;   // swallow a second tap on a button that was re-rendered under the finger
   const tapOk = () => { const t = performance.now(); if (closed || t < lockUntil) return false; lockUntil = t + 450; return true; };
   function close() {
@@ -92,6 +110,7 @@ export function showTeach(cards, { unit, label = "", closable = false, onDone = 
   }
 
   function render() {
+    demoToken++;
     const c = cards[i];
     const last = i === cards.length - 1;
     overlay.textContent = "";
@@ -108,6 +127,25 @@ export function showTeach(cards, { unit, label = "", closable = false, onDone = 
       b.setHighlights(c.highlights || []);
       b.setArrows(c.arrows || []);              // [from, to] or [from, to, "red"|"green"|"blue"]
       b.setLabels(c.labels || {});              // e.g. { a2: "1", b2: "3" } value badges
+      if (Array.isArray(c.moves) && c.moves.length) {
+        // Optional animated mini-demo: play the SAN moves one after another, then offer a Replay button.
+        const token = ++demoToken;
+        const replay = h("button", { class: "btn btn-blue demo-replay hidden", onclick: () => { if (!tapOk()) return; play("tap"); run(); } }, "↻ Replay");
+        holder.appendChild(replay);
+        const run = () => {
+          const my = ++demoToken;
+          replay.classList.add("hidden");
+          b.setPosition(c.fen, c.orientation || "w"); b.setArrows(c.arrows || []); b.setHighlights(c.highlights || []);
+          c.moves.forEach((san, k) => setTimeout(() => {
+            if (closed || my !== demoToken) return;
+            b.setArrows([]); b.setHighlights([]);
+            if (b.playSan(san)) play("move");
+            if (k === c.moves.length - 1) setTimeout(() => { if (!closed && my === demoToken) replay.classList.remove("hidden"); }, 500);
+          }, 900 + k * 1000));
+        };
+        void token;
+        run();
+      }
     }
     overlay.append(...[
       closable && h("button", { class: "icon-btn teach-close", "aria-label": "Close", onclick: () => { if (!tapOk()) return; play("tap"); close(); } }, "✕"),
@@ -166,6 +204,9 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
   let noteTimer = 0;              // restores the prompt after a temporary bubble message
   let current = null;             // { puzzle, info, retry }
   let locked = true;
+  let paused = false;             // quit dialog open
+  let stepIdx = 0;                // 0 = first move, 1 = second move of a 2-move puzzle
+  const curStep = () => (stepIdx === 1 && current.info.twoMove ? current.info.step2 : current.info);
 
   const hasTeach = !!(lesson.teach && lesson.teach.length);
 
@@ -217,6 +258,7 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
   function showPuzzle() {
     current = queue[0];
     const p = current.puzzle;
+    stepIdx = 0;
     board.setPosition(p.fen);
     board.setInteractive(true);
     locked = false;
@@ -257,12 +299,43 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
   }
 
   function handleMove(move) {
-    if (locked || !alive) return false;
-    const { info } = current;
-    const ok = info.solKeys.has(moveKey(move)) || (info.mate && /#$/.test(move.san));   // any mate is a fine answer in a mate puzzle
-    if (ok) return onCorrect(move);
+    if (locked || paused || !alive) return false;
+    const S = curStep();
+    const ok = S.solKeys.has(moveKey(move)) || (S.mate && /#$/.test(move.san));   // any mate is a fine answer in a mate puzzle
+    if (ok) return current.info.twoMove && stepIdx === 0 ? onFirstStepCorrect(move) : onCorrect(move);
     onWrong(move);
     return false;
+  }
+
+  /** 2-move puzzles: first move was right -> Pip says the step line, the opponent replies, then the player moves again. */
+  function onFirstStepCorrect(move) {
+    locked = true;
+    board.setInteractive(false);
+    play("move");
+    const { puzzle: p, info } = current;
+    setMascot(mascot, "happy");
+    board.setHighlights([]); board.setArrows([]);
+    clearTimeout(noteTimer); restoreText = null;
+    setBubble(p.step || "Good! Now watch…");
+    const worth = move && move.captured ? PIECE_VALUE[move.captured] : 0;
+    if (worth) later(() => board.floatText(move.to, `+${worth}`), 120);
+    later(() => play("correct", { step: 0 }), 150);
+    later(() => {
+      const r = board.playSan(info.replySan);          // the opponent's scripted reply
+      play("move");
+      const rworth = r && r.captured ? PIECE_VALUE[r.captured] : 0;
+      if (rworth) later(() => board.floatText(r.to, `-${rworth}`), 120);
+    }, 1000);
+    later(() => {
+      stepIdx = 1;
+      setBubble("Your turn again — find the best move!");
+      setMascot(mascot, "neutral");
+      hintBtn.disabled = false;
+      setHintUsed(false);
+      board.setInteractive(true);
+      locked = false;
+    }, 1700);
+    return true;                              // accept the move: the board animates it in
   }
 
   function onCorrect(move) {
@@ -296,6 +369,7 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     locked = true;
     board.setInteractive(false);
     const { puzzle: p, info } = current;
+    const S = curStep();
     mistakes++;
     missed.add(p);
     play("wrong");
@@ -304,13 +378,14 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     later(() => setMascot(mascot, "oops"), 450);           // change the face only after the piece snapped back
 
     // Explanation priority: tailored puzzle text -> automatic feedback -> generic.
-    let msg = info.wrong.get(moveKey(move)) || null;
-    if (!msg) msg = explainWrongMove(p.fen, move.san, { mateLesson: info.mate });
+    let msg = S.wrong.get(moveKey(move)) || null;
+    if (!msg) msg = explainWrongMove(S.fen, move.san, { mateLesson: S.mate });
     // then the lesson's own fallback (+ the hint), then the capture-lesson line, then just the hint
-    const hintPart = p.hint ? "Hint: " + p.hint : "";
+    const stepHint = stepIdx === 1 && info.twoMove ? (p.hint2 || p.hint) : p.hint;
+    const hintPart = stepHint ? "Hint: " + stepHint : "";
     const lessonFb = (info.lesson && info.lesson.wrongFallback) || lesson.wrongFallback;
     if (!msg && lessonFb) msg = lessonFb + (hintPart ? " " + hintPart : "");
-    if (!msg && info.allCapture && !move.captured) msg = "That move doesn't capture anything. Look for a capture!";
+    if (!msg && S.allCapture && !move.captured) msg = "That move doesn't capture anything. Look for a capture!";
     if (!msg) msg = hintPart || "Take another look at the board.";
 
     // Re-queue at the end: each missed puzzle is re-shown at most once.
@@ -365,16 +440,17 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
 
   // ---- hint / tip / quit
   function onHint() {
-    if (locked) return;
+    if (locked || paused) return;
     play("tap");
     const p = current.puzzle;
     if (!hinted.has(p)) { hinted.add(p); mistakes++; }
     clearTimeout(noteTimer); restoreText = null;
-    setBubble("💡 " + (p.hint || "Look at every piece carefully!"));
+    const S = curStep();
+    setBubble("💡 " + ((stepIdx === 1 && current.info.twoMove ? (p.hint2 || p.hint) : p.hint) || "Look at every piece carefully!"));
     if (!store.getFlag("hintNote")) { store.setFlag("hintNote"); setNote(HINT_NOTE); }   // one-time reassurance
     setMascot(mascot, "neutral");
     // Visual hint too: pulse the square of the piece to move.
-    const from = [...current.info.solKeys][0].slice(0, 2);
+    const from = [...S.solKeys][0].slice(0, 2);
     board.setHighlights([...(p.highlights || []), from]);
     setHintUsed(true);
   }
@@ -382,7 +458,7 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
   /** Player tapped a piece they can't move: wobble (board) + a short reminder, then restore the bubble. */
   let restoreText = null;
   function onOpponentTap() {
-    if (locked || !alive) return;
+    if (locked || paused || !alive) return;
     const side = board.turn === "w" ? "white" : "black";
     if (restoreText === null) restoreText = bubbleText.textContent;     // keep the first text across repeated taps
     const mine = side === "white" ? "black" : "white";
@@ -405,15 +481,14 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     if (quitting || !alive) return;
     quitting = true;
     play("tap");
-    const sheetWasLocked = locked;
-    locked = true;
+    paused = true;
     const yes = await confirmDialog({
       title: "Quit this lesson?",
       text: "You'll lose your progress in this lesson.",
       yes: "Quit", no: "Keep going", danger: true,
     });
     quitting = false;
-    if (yes) { leave(); board.destroy(); onExit(null); } else locked = sheetWasLocked;
+    if (yes) { leave(); board.destroy(); onExit(null); } else paused = false;
   }
 
   // ---- finish

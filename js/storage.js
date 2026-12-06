@@ -9,6 +9,8 @@ const fresh = () => ({
   muted: false,
   teachSeen: {},          // lessonId -> true
   flags: {},              // one-time notes already shown: welcomed, blackIntro, hintNote -> true
+  boss: {},               // v2: boss level ("1".."6") -> { wins, losses, draws }
+  games: {},              // v2: boss level -> saved game in progress { fen, moves: [uci], color, level, ... }
 });
 
 let state = null;
@@ -45,7 +47,31 @@ function sanitize(raw) {
   if (isObj(raw.flags)) {
     for (const [id, v] of Object.entries(raw.flags)) if (v === true && id !== "__proto__") out.flags[id] = true;
   }
+  if (isObj(raw.boss)) {
+    for (const [lv, v] of Object.entries(raw.boss)) {
+      if (!isObj(v) || !/^[1-9]$/.test(lv)) continue;
+      const n = (x) => { const k = Math.round(Number(x)); return Number.isFinite(k) && k > 0 ? Math.min(k, 9999) : 0; };
+      out.boss[lv] = { wins: n(v.wins), losses: n(v.losses), draws: n(v.draws) };
+    }
+  }
+  if (isObj(raw.games)) {
+    for (const [lv, g] of Object.entries(raw.games)) {
+      const ok = sanitizeGame(g, lv);
+      if (ok) out.games[lv] = ok;
+    }
+  }
   return out;
+}
+
+const UCI_RE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
+/** A saved boss game must look sane (the game screen re-validates it by replaying the moves). */
+function sanitizeGame(g, lv) {
+  if (!isObj(g) || !/^[1-9]$/.test(lv)) return null;
+  if (g.color !== "w" && g.color !== "b") return null;
+  if (typeof g.fen !== "string" || g.fen.length > 100) return null;
+  if (!Array.isArray(g.moves) || g.moves.length > 800 || !g.moves.every((m) => typeof m === "string" && UCI_RE.test(m))) return null;
+  const t = Math.round(Number(g.savedAt));
+  return { level: Number(lv), color: g.color, fen: g.fen, moves: g.moves.slice(), savedAt: Number.isFinite(t) && t > 0 ? t : 0 };
 }
 
 function load() {
@@ -129,6 +155,42 @@ export function setFlag(name) { load().flags[name] = true; save(); }
 
 /** True on the very first launch: nothing completed and the welcome was never dismissed. */
 export const isFirstRun = () => !getFlag("welcomed") && Object.keys(load().lessons).length === 0;
+
+// ---- v2: boss games ------------------------------------------------------------------------------
+
+export const getBoss = (level) => load().boss[String(level)] || { wins: 0, losses: 0, draws: 0 };
+export const bossBeaten = (level) => getBoss(level).wins > 0;
+/** result: "win" | "loss" | "draw" */
+export function recordBoss(level, result) {
+  const st = load();
+  const rec = { ...getBoss(level) };
+  if (result === "win") rec.wins++; else if (result === "loss") rec.losses++; else rec.draws++;
+  st.boss[String(level)] = rec;
+  save();
+  return rec;
+}
+export const getGame = (level) => load().games[String(level)] || null;
+export function saveGame(level, g) {
+  const ok = sanitizeGame({ ...g, savedAt: Date.now() }, String(level));
+  if (ok) { load().games[String(level)] = ok; save(); }
+}
+export function clearGame(level) { delete load().games[String(level)]; save(); }
+
+// ---- v2 beta switch: ?beta=1 turns units 5-6 + boss games on (kept in localStorage), ?beta=0 clears it ---
+const BETA_KEY = "cq-beta";
+let betaMem = false;      // used only if localStorage is blocked
+/** Read ?beta=… from the URL and persist it. Call once at boot. */
+export function applyBetaParam() {
+  const v = new URLSearchParams(location.search).get("beta");
+  if (v === null) return;
+  try {
+    if (v === "1") localStorage.setItem(BETA_KEY, "1");
+    else if (v === "0") localStorage.removeItem(BETA_KEY);
+  } catch { betaMem = v === "1"; }
+}
+export function isBeta() {
+  try { return localStorage.getItem(BETA_KEY) === "1"; } catch { return betaMem; }
+}
 
 export function resetProgress() {
   const muted = load().muted;

@@ -362,6 +362,8 @@ button { font-family: inherit; }
 .teach-head h2 { margin: 0; font-size: 30px; line-height: 1.1; color: #3c3358; }
 .teach-text { margin: 0; font-size: 22px; line-height: 1.35; font-weight: 800; color: var(--ink); }
 .teach-board .board { border-radius: 8px; }
+.teach-board { position: relative; }
+.demo-replay { position: absolute; right: 14px; bottom: 14px; z-index: 6; padding: 8px 16px; font-size: 16px; min-height: 44px; }
 .teach-board { align-self: center; width: min(100%, 440px, 100dvh - 520px); min-width: 240px; aspect-ratio: 1; padding: 6px; }
 .teach-footer { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; max-width: 660px; }
 .teach-footer .btn { max-width: 440px; }

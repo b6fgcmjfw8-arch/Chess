@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 170" width="160" height="170">
+<!-- Boss bot 6 (original artwork for Chess Quest) -->
+<ellipse cx="80" cy="162" rx="46" ry="6" fill="#3c3358" opacity=".15"/>
+<path d="M50 128h60v16a10 10 0 0 1-10 10H60a10 10 0 0 1-10-10z" fill="#5a4a8a" stroke="#3c3358" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="68" y="136" width="24" height="10" rx="5" fill="#d9cff5" stroke="#3c3358" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="24" y="82" width="12" height="26" rx="6" fill="#ffc800" stroke="#3c3358" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><rect x="124" y="82" width="12" height="26" rx="6" fill="#ffc800" stroke="#3c3358" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+
+<rect x="32" y="48" width="96" height="84" rx="28" fill="#5a4a8a"  stroke="#3c3358" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+
+    <path d="M42 52L34 22L58 36L80 14L102 36L126 22L118 52z" fill="#ffc800" stroke="#3c3358" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M80 14V0M73 6h14" fill="none" stroke="#3c3358" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="80" cy="30" r="5" fill="#ff4b4b" stroke="#3c3358" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M44 58q10-6 22-6" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+<rect x="44" y="64" width="72" height="54" rx="20" fill="#d9cff5" stroke="#3c3358" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="64" cy="88" rx="10" ry="13" fill="#fff" stroke="#3c3358" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="96" cy="88" rx="10" ry="13" fill="#fff" stroke="#3c3358" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="66" cy="90" rx="6" ry="8" fill="#3c3358"/><ellipse cx="94" cy="90" rx="6" ry="8" fill="#3c3358"/>
+<circle cx="66" cy="86" r="2.4" fill="#fff"/><circle cx="96" cy="86" r="2.4" fill="#fff"/>
+<path d="M50 74l22 8M110 74l-22 8" fill="none" stroke="#3c3358" stroke-width="7" stroke-linecap="round"/>
+<ellipse cx="52" cy="104" rx="6" ry="4" fill="#ff7f9c" opacity=".7"/><ellipse cx="108" cy="104" rx="6" ry="4" fill="#ff7f9c" opacity=".7"/>
+<path d="M68 108q12 6 24 0" fill="none" stroke="#3c3358" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
