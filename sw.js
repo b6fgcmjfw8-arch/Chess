@@ -9,7 +9,7 @@
 // * Install precaches every app file (OPTIONAL_FILES are tolerated if missing). Failures are logged; if any file fails the install is aborted
 //   (the previous worker keeps serving) rather than silently producing an incomplete offline copy.
 
-const VERSION = "v7";
+const VERSION = "v8";
 const CACHE = `chessquest-${VERSION}`;
 
 const FILES = [

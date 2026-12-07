@@ -3,7 +3,7 @@
 //   import { chooseMove } from "./bot.js";
 //   const { uci, san } = await chooseMove(fen, 3);       // always resolves with a legal move (if any exists)
 //
-// Tuned against a casual-kid model (see tools/kid-sim.mjs), NOT bot-vs-bot strength.
+// Tuned against the WEAK kid model (see tools/kid-sim.mjs weak) with Pip take-backs, NOT bot-vs-bot strength.
 // Strength comes from MultiPV candidates at low depth, sampled by eval loss with a per-level temperature,
 // plus a per-level chance of a deliberate "blunder" (a clearly worse candidate). Opening moves get a small
 // "looks like chess" bonus. The selection logic (selectMove) is pure and takes an injected rng so that
@@ -11,17 +11,19 @@
 
 import { Chess } from "./vendor/chess.js";
 import * as defaultEngine from "./engine.js";
+import { winningCaptures } from "./coach.js";
 
 // depth/multipv: search settings; temp: softmax temperature in centipawns (bigger = sloppier);
 // blunderP: chance to deliberately pick one of the clearly worse candidates; maxLoss: never pick moves
-// losing more than this (keeps them human-looking) except via blunders; mateIn1: always take mate in one.
+// losing more than this (keeps them human-looking) except via blunders; missFree / missMate: chance to ignore a
+// capture that wins material / a mate in one; mateIn1: always take mate in one (levels >= 3).
 export const LEVELS = {
-  1: { depth: 1, multipv: 10, temp: 250, blunderP: 0.45, blunderMin: 150, blunderMax: 800, mateIn1: false },
-  2: { depth: 1, multipv: 8, temp: 110, blunderP: 0.1, blunderMin: 150, blunderMax: 700, mateIn1: false },
-  3: { depth: 2, multipv: 6, temp: 150, blunderP: 0.15, blunderMin: 150, blunderMax: 600, mateIn1: true },
-  4: { depth: 2, multipv: 6, temp: 125, blunderP: 0.12, blunderMin: 150, blunderMax: 600, mateIn1: true },
-  5: { depth: 2, multipv: 6, temp: 105, blunderP: 0.1, blunderMin: 150, blunderMax: 600, mateIn1: true },
-  6: { depth: 2, multipv: 6, temp: 90, blunderP: 0.085, blunderMin: 150, blunderMax: 500, mateIn1: true },
+  1: { depth: 1, multipv: 10, temp: 350, blunderP: 0.55, blunderMin: 150, blunderMax: 700, missFree: 0.7, missMate: 0.6, mateIn1: false },
+  2: { depth: 1, multipv: 8, temp: 235, blunderP: 0.37, blunderMin: 150, blunderMax: 700, missFree: 0.4, missMate: 0.4, mateIn1: false },
+  3: { depth: 1, multipv: 8, temp: 225, blunderP: 0.34, blunderMin: 150, blunderMax: 700, missFree: 0.3, missMate: 0, mateIn1: true },
+  4: { depth: 1, multipv: 8, temp: 175, blunderP: 0.225, blunderMin: 150, blunderMax: 700, missFree: 0.16, missMate: 0, mateIn1: true },
+  5: { depth: 1, multipv: 8, temp: 165, blunderP: 0.2, blunderMin: 150, blunderMax: 700, missFree: 0.12, missMate: 0, mateIn1: true },
+  6: { depth: 1, multipv: 8, temp: 155, blunderP: 0.17, blunderMin: 150, blunderMax: 700, missFree: 0.09, missMate: 0, mateIn1: true },
 };
 
 const MATE_CP = 3000;
@@ -79,10 +81,22 @@ export function selectMove(fen, candidates, level, rng = Math.random) {
   const legal = new Map(chess.moves({ verbose: true }).map((m) => [uciOf(m), m]));
   const cands = candidates.filter((c) => legal.has(c.uci)).map((c) => ({ ...c, score: scoreOf(c), mv: legal.get(c.uci) }));
   if (!cands.length) return null;
-  const best = Math.max(...cands.map((c) => c.score));
-  for (const c of cands) c.loss = best - c.score;
   const out = (c) => ({ uci: c.uci, san: c.mv.san });
 
+  // "Misses free stuff": sometimes ignore a capture that wins material (or a mate in one) and play something else.
+  if (P.missFree || P.missMate) {
+    const skip = new Set();
+    if (P.missFree && rng() < P.missFree) for (const m of winningCaptures(fen)) skip.add(m.uci);
+    if (P.missMate && rng() < P.missMate) for (const [u, m] of legal) if (m.san.endsWith("#")) skip.add(u);
+    const rest = cands.filter((c) => !skip.has(c.uci));
+    if (skip.size && rest.length) { cands.length = 0; cands.push(...rest); }
+    else if (skip.size) {   // engine lines were all captures: any other legal move that looks ordinary
+      const alt = [...legal].filter(([u, m]) => !skip.has(u) && !m.captured);
+      if (alt.length) { const [u, m] = alt[Math.floor(rng() * alt.length)]; return { uci: u, san: m.san }; }
+    }
+  }
+  const best = Math.max(...cands.map((c) => c.score));
+  for (const c of cands) c.loss = best - c.score;
   // Deliberate blunder: a clearly worse (but not absurd) candidate.
   if (P.blunderP && rng() < P.blunderP) {
     const bad = cands.filter((c) => c.loss >= P.blunderMin && c.loss <= P.blunderMax);
