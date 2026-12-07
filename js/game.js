@@ -36,6 +36,7 @@ let lastChoice = "w";              // remembered colour choice: "w" | "b" | "r"
 
 // ---------------------------------------------------------------- engine modules (lazy, optional)
 let brains = null;
+let brainsReady = null;            // the loaded modules (once available), for quick synchronous peeks
 function loadBrains() {
   if (brains) return brains;
   brains = (async () => {
@@ -44,6 +45,7 @@ function loadBrains() {
     if (out.engine && out.engine.init) Promise.resolve().then(() => out.engine.init()).catch(() => {});
     return out;
   })();
+  brains.then((o) => { brainsReady = o; });
   return brains;
 }
 
@@ -92,12 +94,13 @@ export function startBoss({ level, unit, mount, onExit }) {
     timers.forEach(clearTimeout); timers.clear();
     brains && brains.then((b) => { try { b.engine && b.engine.stop && b.engine.stop(); } catch { /* ignore */ } });
   }
+  let sessionWon = false;                // did the kid win a game during this visit?
   function exit() {
     if (exited) return;
     exited = true;
     play("tap");
     leave();
-    onExit && onExit();
+    onExit && onExit({ won: sessionWon });
   }
 
   /** Ignore a double-tap that lands on a freshly shown screen. */
@@ -302,7 +305,7 @@ export function startBoss({ level, unit, mount, onExit }) {
       if (info) return finish(info);
       persist();
       renderTurn();
-      if (res.san.includes("+")) { flashCheck(false); later(() => play("pop"), 120); }
+      if (res.san.includes("+") && who === "bot") { flashCheck(false); later(() => play("pop"), 120); }   // the kid's own check is announced after the coach has looked
     }
 
     function comment(res, who, info, praise = false) {
@@ -329,7 +332,13 @@ export function startBoss({ level, unit, mount, onExit }) {
         else if (check) sayNew(["Check! Move your king, block, or capture the attacker.", "Check! Get your king out of it."], "oops");
         else if (recapture) sayNew(["Fair trade!", "A trade: you each lose a piece."], "neutral");
         else if (cap) sayNew([`${boss.short} took your ${NAME[cap]}. Can you win it back?`, `Oops, ${boss.short} captured your ${NAME[cap]}.`], "oops");
-        else sayNew(["Your turn!", "What will you do?", "Your move!"], "neutral");
+        else {
+          // only when a capture that wins material for sure really exists (coach.winningCaptures)
+          let free = [];
+          try { free = brainsReady && brainsReady.coach && brainsReady.coach.winningCaptures ? brainsReady.coach.winningCaptures(chess.fen()) : []; } catch { free = []; }
+          if (free.length && Math.random() < 0.7) sayNew(["Look for a free piece! 👀", "Is there a piece you can win for free?"], "happy");
+          else sayNew(["Your turn!", "What will you do?", "Your move!"], "neutral");
+        }
       }
     }
 
@@ -371,8 +380,10 @@ export function startBoss({ level, unit, mount, onExit }) {
         if (!alive || my !== gen) return;
         if (choice === "undo") return takeBack(fenBefore);
         setThinking(true);
+        if (kidRes.san.includes("+")) flashCheck(false);
       } else {
         reviewing = false;
+        if (kidRes.san.includes("+")) { flashCheck(false); play("pop"); }
         comment(kidRes, "me", null, !rev);                       // praise only when the coach found nothing wrong at all
       }
       await botMove(my, t0);
@@ -384,6 +395,7 @@ export function startBoss({ level, unit, mount, onExit }) {
         inputOn(false);
         play("wrong");
         sheetText.textContent = rev.message;
+        if (rev.arrow && rev.arrow.from && rev.arrow.to) board.setArrows([[rev.arrow.from, rev.arrow.to, "red"]]);   // show what Pip is worried about
         setMascot(sheetPip, "oops");
         sheet.classList.add("show");
         screen.classList.add("sheet-open");
@@ -395,6 +407,7 @@ export function startBoss({ level, unit, mount, onExit }) {
           if (decided || !alive || performance.now() - openedAt < 450) return;   // not tappable while sliding in                  // one-shot: a double-tap can't decide twice
           decided = true; coachOpen = false;
           play("tap");
+          board.setArrows([]);
           sheet.classList.remove("show"); screen.classList.remove("sheet-open");
           resignBtn.disabled = newBtn.disabled = false;
           guardUntil = performance.now() + 700;      // a double-tap must not hit the button that was underneath
@@ -406,11 +419,22 @@ export function startBoss({ level, unit, mount, onExit }) {
       });
     }
 
+    /** Put the board in the current position, with the last move highlighted (the board only highlights moves it plays itself). */
+    function syncBoard() {
+      const hist = chess.history({ verbose: true });
+      if (!hist.length) return board.setPosition(chess.fen(), myColor);
+      const last = hist[hist.length - 1];
+      const back = replay(hist.slice(0, -1).map(uciOf));
+      board.setPosition((back || chess).fen(), myColor);
+      if (back) board.commitMove(last.from, last.to);
+      if (board.fen.split(" ")[0] !== chess.fen().split(" ")[0]) board.setPosition(chess.fen(), myColor);
+    }
+
     function takeBack(fenBefore) {
       gen++;
       lastKidCapSq = null;
       chess.undo();
-      board.setPosition(chess.fen(), myColor);
+      syncBoard();
       renderStrips(); renderCheckMark(); persist();
       setThinking(false);
       say("No problem! Have another look and try a different move.", "happy");
@@ -450,6 +474,7 @@ export function startBoss({ level, unit, mount, onExit }) {
 
     // ---- end of game
     function finish(info, resigned = false) {
+      if (over) return;                  // never record a game twice (e.g. Resign confirmed after the bot already mated)
       over = true;
       gen++;
       inputOn(false);
@@ -462,9 +487,12 @@ export function startBoss({ level, unit, mount, onExit }) {
       else result = "draw";
       const firstWin = result === "win" && !store.bossBeaten(level);
       store.recordBoss(level, result);
+      if (result === "win") sessionWon = true;
       if (result === "win") sayNew(["Checkmate! You did it!!"], "cheer");
-      else if (result === "loss" && !resigned) say("Checkmate! Good game!", "happy");
-      later(() => showEnd(result, info, resigned, firstWin), 2600);   // let the kid see how the game ended
+      else if (resigned) say("Good game! Thanks for playing.", "happy");
+      else if (result === "loss") say("Checkmate! Good game!", "happy");
+      else say("It's a draw! Good game.", "happy");
+      later(() => showEnd(result, info, resigned, firstWin), resigned ? 450 : 2600);   // let the kid see how the game ended
     }
 
     // ---- buttons
@@ -475,7 +503,7 @@ export function startBoss({ level, unit, mount, onExit }) {
       inputOn(false);
       const yes = await confirmDialog({ title: "Resign this game?", text: `${boss.short} will win this one. You can always play again!`, yes: "Resign", no: "Keep playing", danger: true });
       quitting = false;
-      if (!alive) return;
+      if (!alive || over) return;       // the game may have ended (bot mate) while the dialog was open
       if (yes) { finish({ kind: "resign" }, true); return; }
       if (wasOn) inputOn(true);
     }
@@ -487,7 +515,7 @@ export function startBoss({ level, unit, mount, onExit }) {
       const hasMoves = chess.history().length > 0;
       const yes = hasMoves ? await confirmDialog({ title: "Start a new game?", text: "This game will be erased.", yes: "New game", no: "Keep playing", danger: true }) : true;
       quitting = false;
-      if (!alive) return;
+      if (!alive || over) return;
       if (yes) { gen++; store.clearGame(level); showSetup(); return; }
       if (wasOn) inputOn(true);
     }
@@ -501,16 +529,7 @@ export function startBoss({ level, unit, mount, onExit }) {
 
     // ---- begin
     function begin() {
-      if (saved && saved.moves.length) {
-        // show the board one move back, then play the last move so its highlight is visible
-        const back = replay(saved.moves.slice(0, -1));
-        const last = saved.moves[saved.moves.length - 1];
-        board.setPosition((back || chess).fen(), myColor);
-        if (back) board.commitMove(last.slice(0, 2), last.slice(2, 4));
-        if (board.fen.split(" ")[0] !== chess.fen().split(" ")[0]) board.setPosition(chess.fen(), myColor);
-      } else {
-        board.setPosition(chess.fen(), myColor);
-      }
+      syncBoard();
       setThinking(false);
       renderStrips(); renderCheckMark(); renderTurn();
       if (saved) say(chess.turn() === myColor ? "Welcome back! It's your turn." : `Welcome back! ${boss.short} is thinking…`, "wave");

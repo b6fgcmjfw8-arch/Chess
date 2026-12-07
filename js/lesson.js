@@ -113,6 +113,7 @@ export function showTeach(cards, { unit, label = "", closable = false, onDone = 
     demoToken++;
     const c = cards[i];
     const last = i === cards.length - 1;
+    let replayEl = null;
     overlay.textContent = "";
     const card = h("div", { class: "teach-card card-in" },
       h("div", { class: "teach-head" },
@@ -131,7 +132,7 @@ export function showTeach(cards, { unit, label = "", closable = false, onDone = 
         // Optional animated mini-demo: play the SAN moves one after another, then offer a Replay button.
         const token = ++demoToken;
         const replay = h("button", { class: "btn btn-blue demo-replay hidden", onclick: () => { if (!tapOk()) return; play("tap"); run(); } }, "↻ Replay");
-        holder.appendChild(replay);
+        replayEl = replay;                       // lives in the footer, off the board
         const run = () => {
           const my = ++demoToken;
           replay.classList.add("hidden");
@@ -151,6 +152,7 @@ export function showTeach(cards, { unit, label = "", closable = false, onDone = 
       closable && h("button", { class: "icon-btn teach-close", "aria-label": "Close", onclick: () => { if (!tapOk()) return; play("tap"); close(); } }, "✕"),
       card,
       h("div", { class: "teach-footer" },
+        replayEl,
         cards.length > 1 && h("div", { class: "dots" }, cards.map((_, k) => h("span", { class: "dot" + (k === i ? " on" : "") }))),
         h("button", { class: "btn btn-green btn-big", onclick: () => { if (!tapOk()) return; play("tap"); if (last) close(); else { i++; render(); } } },
           last ? (closable ? "Got it!" : "Let's go!") : "Next"))].filter(Boolean));
@@ -164,7 +166,7 @@ export function showTeach(cards, { unit, label = "", closable = false, onDone = 
  * Start a lesson inside `mount`.
  * callbacks.onExit(result|null): result is null if quit, else { stars, accuracy, ... } after Continue.
  */
-export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false }) {
+export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false, hasBoss = () => false }) {
   // Gentle start: the first puzzle is the lesson's first White-to-move puzzle (authors put an easy one first);
   // in a Unit Challenge it is a random White-to-move one. The rest are shuffled and Black-to-move puzzles are
   // kept out of the first slots (slots 1-2; in the very first lesson, 1-4). Unusable puzzles are skipped.
@@ -215,6 +217,9 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
   const bubbleText = h("div", { class: "bubble-text" });
   const retryBadge = h("div", { class: "retry-badge hidden" }, "Let's try that one again!");
   const bubbleNote = h("div", { class: "bubble-note hidden" });     // one-time friendly notes
+  const stepDot1 = h("span", { class: "step-dot" }), stepDot2 = h("span", { class: "step-dot" });
+  const stepLabel = h("span", {}, "2 moves");
+  const stepChip = h("div", { class: "step-chip hidden", "aria-label": "This puzzle has two moves" }, stepDot1, stepDot2, stepLabel);
   const turnChip = h("div", { class: "turn-chip" });             // "You play White/Black" pill (top row)
   const turnIcon = h("img", { class: "turn-icon", alt: "" });
   const turnLabel = h("span", {});
@@ -237,7 +242,7 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
   const screen = h("div", { class: "screen lesson", style: { "--unit": unit.color } },
     h("header", { class: "lesson-top" },
       h("button", { class: "icon-btn", "aria-label": "Quit lesson", onclick: onQuit }, "✕"),
-      progress, turnChip),
+      progress, stepChip, turnChip),
     h("section", { class: "lesson-panel" },
       h("div", { class: "coach" }, mascot,
         h("div", { class: "bubble" }, bubbleNote, bubbleText, retryBadge)),
@@ -259,6 +264,8 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     current = queue[0];
     const p = current.puzzle;
     stepIdx = 0;
+    stepChip.classList.toggle("hidden", !current.info.twoMove);
+    stepChip.classList.remove("ok"); stepDot1.classList.remove("on"); stepDot2.classList.remove("on"); stepLabel.textContent = "2 moves";
     board.setPosition(p.fen);
     board.setInteractive(true);
     locked = false;
@@ -316,25 +323,27 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     setMascot(mascot, "happy");
     board.setHighlights([]); board.setArrows([]);
     clearTimeout(noteTimer); restoreText = null;
-    setBubble(p.step || "Good! Now watch…");
+    setBubble("Yes! Now watch…");
+    stepDot1.classList.add("on");                         // tick: move 1 was right
+    stepChip.classList.remove("pop"); void stepChip.offsetWidth; stepChip.classList.add("pop", "ok");
+    stepLabel.textContent = "Move 1 ✓";
     const worth = move && move.captured ? PIECE_VALUE[move.captured] : 0;
     if (worth) later(() => board.floatText(move.to, `+${worth}`), 120);
     later(() => play("correct", { step: 0 }), 150);
     later(() => {
-      const r = board.playSan(info.replySan);          // the opponent's scripted reply
+      board.playSan(info.replySan);                    // the opponent's scripted reply (~260 ms animation)
       play("move");
-      const rworth = r && r.captured ? PIECE_VALUE[r.captured] : 0;
-      if (rworth) later(() => board.floatText(r.to, `-${rworth}`), 120);
-    }, 1000);
-    later(() => {
+    }, 750);
+    later(() => {                                      // as soon as the reply has landed
       stepIdx = 1;
-      setBubble("Your turn again — find the best move!");
+      setBubble((p.step ? p.step + " " : "") + "Your turn!");
+      stepLabel.textContent = "Move 2";
       setMascot(mascot, "neutral");
       hintBtn.disabled = false;
       setHintUsed(false);
       board.setInteractive(true);
       locked = false;
-    }, 1700);
+    }, 1030);
     return true;                              // accept the move: the board animates it in
   }
 
@@ -384,7 +393,7 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     const stepHint = stepIdx === 1 && info.twoMove ? (p.hint2 || p.hint) : p.hint;
     const hintPart = stepHint ? "Hint: " + stepHint : "";
     const lessonFb = (info.lesson && info.lesson.wrongFallback) || lesson.wrongFallback;
-    if (!msg && lessonFb) msg = lessonFb + (hintPart ? " " + hintPart : "");
+    if (!msg && lessonFb && !(stepIdx === 1 && info.twoMove)) msg = lessonFb + (hintPart ? " " + hintPart : "");
     if (!msg && S.allCapture && !move.captured) msg = "That move doesn't capture anything. Look for a capture!";
     if (!msg) msg = hintPart || "Take another look at the board.";
 
@@ -511,7 +520,8 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
     [...starsEl.children].forEach((st, i) => { st.style.animationDelay = `${0.35 + i * 0.25}s`; });
     for (let i = 0; i < stars; i++) soon(() => play("ding", { i }), 350 + i * 250);
     soon(() => play("fanfare"), 350 + stars * 250 + 150);
-    const next = hasNext();
+    const boss = !!lesson.review && hasBoss();       // after a Unit Challenge: offer the (optional) boss game first
+    const next = hasNext() || boss;
     const go = (wantNext) => () => { if (exited) return; exited = true; play("tap"); onExit({ stars, accuracy, firstTry, next: wantNext }); };
     mount.textContent = "";
     mount.appendChild(h("div", { class: "screen complete", style: { "--unit": unit.color } },
@@ -525,7 +535,7 @@ export function startLesson({ lesson, unit, mount, onExit, hasNext = () => false
         h("div", { class: "stat-row" },
           h("div", { class: "stat" }, h("div", { class: "stat-num" }, `${firstTry} of ${total}`), h("div", { class: "stat-label" }, "right first try")),
           h("div", { class: "stat" }, h("div", { class: "stat-num" }, "🔥 " + rec.streak), h("div", { class: "stat-label" }, rec.streakIncreased ? "Streak grew!" : "Day streak"))),
-        next && h("button", { class: "btn btn-green btn-big complete-btn", onclick: go(true) }, "Next lesson ▶"),
+        next && h("button", { class: "btn btn-green btn-big complete-btn", onclick: go(true) }, boss ? "Fight the boss! ▶" : "Next lesson ▶"),
         h("button", { class: "btn btn-big complete-btn " + (next ? "btn-ghost" : "btn-green"), onclick: go(false) }, "Map"))));
   }
 

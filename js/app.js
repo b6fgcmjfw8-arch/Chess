@@ -20,9 +20,11 @@ const DEFAULT_ICONS = {
   "u2-l1": "🏃", "u2-l2": "🛡️", "u2-l3": "👑",
   "u3-l1": "wQ", "u3-l2": "wR", "u3-l3": "wK",
   "u4-l1": "wN", "u4-l2": "📌", "u4-l3": "🍢",
+  "u5-l1": "🔦", "u5-l2": "🔨", "u5-l3": "🎯",
+  "u6-l1": "🕸️", "u6-l2": "🚀", "u6-l3": "🏁",
 };
 // Unit banner pieces (a unit can override with `icon: "wQ"`): pawn, rook, king (checkmate), knight (forks).
-const UNIT_ICONS = { u1: "wP", u2: "wR", u3: "wK", u4: "wN" };
+const UNIT_ICONS = { u1: "wP", u2: "wR", u3: "wK", u4: "wN", u5: "wB", u6: "wQ" };
 const FALLBACK_ICONS = ["wP", "wN", "wR"];
 function lessonIcon(lesson, i) {
   if (lesson.icon) return lesson.icon;
@@ -36,9 +38,9 @@ async function boot() {
   setupGlobalGuards();
   registerServiceWorker();
   try {
-    // v2 content (units 5-6) and boss games are hidden unless the beta flag is on (?beta=1, ?beta=0 clears it).
+    // Level 2 (units 5-6 + boss games) is live for everyone. The old ?beta switch is kept harmless.
     store.applyBetaParam?.();
-    const beta = !!store.isBeta?.();
+    const beta = true;
     curriculum = (await import("../data/curriculum.js")).default.filter((u) => beta || !/^u[56]$/.test(u.id));
     if (beta) gameMod = await import("./game.js").catch((e) => { console.error("boss games unavailable", e); return null; });
   } catch (err) {
@@ -104,7 +106,7 @@ let mapShownAt = 0;
  * Draw the map. `justCompleted` = lesson id just finished (its node pops); `unlocked` = that completion
  * opened a new lesson, so the newly unlocked node gets the lock-wiggle / pop / START-bubble moment.
  */
-function showMap({ justCompleted = null, unlocked = false, focusBoss = null } = {}) {
+function showMap({ justCompleted = null, unlocked = false, focusBoss = null, revealBoss = null, celebrateBoss = false } = {}) {
   mapShownAt = performance.now();
   const flat = computeStates();
   const byLesson = new Map(flat.map((f) => [f.lesson.id, f]));
@@ -130,6 +132,7 @@ function showMap({ justCompleted = null, unlocked = false, focusBoss = null } = 
   path.appendChild(inner);
 
   let currentNode = null, justNode = null, unlockNode = null, focusNode = null;
+  const bossReveal = !!(revealBoss && gameMod);      // the Unit Challenge was just finished: the boss opens with a little moment
   curriculum.forEach((unit, ui) => {
     const lessons = unit.lessons;
     inner.appendChild(h("div", { class: "unit-banner", style: { "--unit": unit.color } },
@@ -160,7 +163,7 @@ function showMap({ justCompleted = null, unlocked = false, focusBoss = null } = 
     lessons.forEach((lesson, i) => {
       const item = byLesson.get(lesson.id);
       // The freshly unlocked lesson starts out looking locked; its reveal is animated below.
-      const isUnlocking = unlocked && item.state === "current" && lesson.id !== justCompleted;
+      const isUnlocking = unlocked && !bossReveal && item.state === "current" && lesson.id !== justCompleted;
       const node = makeNode(item, i, pts[i][0], pts[i][1], lesson.id === justCompleted, isUnlocking);
       if (item.state === "current") currentNode = node;
       if (lesson.id === justCompleted) justNode = node;
@@ -170,8 +173,9 @@ function showMap({ justCompleted = null, unlocked = false, focusBoss = null } = 
     });
     if (gameMod) {
       const level = unitLevel(unit, ui);
-      const boss = makeBossNode(unit, level, pts[lessons.length][0], pts[lessons.length][1], flat, focusBoss === unit.id);
-      if (focusBoss === unit.id) focusNode = boss;
+      const boss = makeBossNode(unit, level, pts[lessons.length][0], pts[lessons.length][1], flat, { unlocking: revealBoss === unit.id && bossReveal });
+      if (focusBoss === unit.id) { focusNode = boss; if (celebrateBoss) setTimeout(() => boss._celebrate(), 450); }
+      if (revealBoss === unit.id && bossReveal) unlockNode = boss;
       unitEl.appendChild(boss);
     }
     inner.appendChild(unitEl);
@@ -185,7 +189,7 @@ function showMap({ justCompleted = null, unlocked = false, focusBoss = null } = 
   // Centre a node in the scroll area. Measured relative to the map content (not the viewport) so the
   // screen-in transform can't skew it.
   const scrollTo = (target, smooth) => {
-    const nodeEl = target.querySelector(".node") || target;
+    const nodeEl = target.querySelector(".node, .boss-node") || target;
     const nr = nodeEl.getBoundingClientRect(), mr = inner.getBoundingClientRect();
     const top = Math.max(0, (nr.top + nr.height / 2) - mr.top - path.clientHeight / 2);
     if (smooth) path.scrollTo({ top, behavior: "smooth" }); else path.scrollTop = top;
@@ -194,6 +198,7 @@ function showMap({ justCompleted = null, unlocked = false, focusBoss = null } = 
     if (unlockNode) {
       // 1) show the node just finished, 2) glide to the new one, 3) wiggle the lock, 4) pop open.
       if (justNode) scrollTo(justNode, false);
+      if (unlockNode._isBoss && !justNode) scrollTo(unlockNode, false);
       setTimeout(() => scrollTo(unlockNode, true), 900);
       setTimeout(() => unlockNode.classList.add("wiggle"), 1500);
       setTimeout(() => unlockNode._reveal(), 2050);
@@ -267,36 +272,63 @@ function bossUnlocked(unit, flat) {
   return unit.lessons.every((l) => store.isCompleted(l.id));
 }
 
-function makeBossNode(unit, level, xPct, yPx, flat, focused) {
+function makeBossNode(unit, level, xPct, yPx, flat, { unlocking = false } = {}) {
   const info = gameMod.bossInfo(level);
   const open = bossUnlocked(unit, flat);
   const beaten = store.bossBeaten(level);
   const resume = open && !!store.getGame(level);
-  const state = !open ? "locked" : beaten ? "beaten" : "open";
+  const shownOpen = open && !unlocking;                      // an unlocking boss starts out looking locked
+  const state = !shownOpen ? "locked" : beaten ? "beaten" : "open";
   const btn = h("button", {
-    class: `boss-node boss-${state}${open && !beaten ? " boss-open" : ""}`,
+    class: `boss-node boss-${state}${shownOpen && !beaten ? " boss-open" : ""}`,
     "aria-label": `${info.name}, level ${level} boss (${state})`,
-    onclick: () => onBossTap(unit, level, open),
+    onclick: () => onBossTap(unit, level, open && !btn.classList.contains("boss-locked")),
   },
     h("img", { class: "boss-face", src: info.avatar, alt: "" }),
-    !open && h("span", { class: "boss-lockmark" }, "🔒"),
-    beaten && h("span", { class: "boss-trophy", "aria-label": "Trophy" }, "🏆"));
-  return h("div", { class: "boss-wrap" + (open ? "" : " is-locked"), style: { left: `${xPct}%`, top: `${yPx}px`, "--unit": unit.color } },
-    open && !beaten && h("div", { class: "boss-bubble" }, resume ? "RESUME" : "BOSS"),
-    open && beaten && resume && h("div", { class: "boss-bubble" }, "RESUME"),
-    btn,
+    !shownOpen && h("span", { class: "boss-lockmark" }, "🔒"),
+    beaten && shownOpen && h("span", { class: "boss-trophy", "aria-label": "Trophy" }, "🏆"));
+  const bubble = open && (!beaten || resume) && h("div", { class: "boss-bubble" + (unlocking ? " hidden" : "") }, resume ? "RESUME" : "BOSS");
+  const wrap = h("div", { class: "boss-wrap" + (shownOpen ? "" : " is-locked"), style: { left: `${xPct}%`, top: `${yPx}px`, "--unit": unit.color } },
+    bubble, btn,
     h("div", { class: "boss-title" }, info.name),
     h("span", { class: "boss-level" }, `LEVEL ${level}`));
+  wrap._isBoss = true;
+  const burst = () => {
+    btn.append(h("span", { class: "unlock-ring" }));
+    for (let k = 0; k < 10; k++) {
+      const ang = (k / 10) * Math.PI * 2 + 0.3, dist = 82 + (k % 2) * 20;
+      btn.append(h("span", { class: "spark", style: { "--dx": `${Math.cos(ang) * dist}px`, "--dy": `${Math.sin(ang) * dist}px`, animationDelay: `${(k % 3) * 0.04}s` } }, "✦"));
+    }
+    setTimeout(() => btn.querySelectorAll(".spark, .unlock-ring").forEach((e) => e.remove()), 1200);
+  };
+  /** Unlock reveal (right after the Unit Challenge): lock -> open boss with a pop, BOSS bubble drops in. */
+  wrap._reveal = () => {
+    wrap.classList.remove("wiggle", "is-locked");
+    btn.className = "boss-node boss-open pop-open";
+    btn.querySelector(".boss-lockmark")?.remove();
+    btn.setAttribute("aria-label", `${info.name}, level ${level} boss (open)`);
+    if (bubble) { bubble.classList.remove("hidden"); bubble.classList.add("drop-in"); }
+    play("unlock");
+    burst();
+  };
+  /** Back from a won boss game: a short celebration on the trophy. */
+  wrap._celebrate = () => { play("unlock"); btn.classList.add("boss-cheer"); burst(); setTimeout(() => btn.classList.remove("boss-cheer"), 1400); };
+  return wrap;
+}
+
+/** Open a boss's pre-game card; back on the map the camera stays on the boss (with a celebration after a win). */
+function openBoss(unit, level) {
+  gameMod.startBoss({
+    level, unit, mount: swapMount(),
+    onExit: (info) => showMap({ focusBoss: unit.id, celebrateBoss: !!(info && info.won) }),
+  });
 }
 
 function onBossTap(unit, level, open) {
   if (performance.now() - mapShownAt < 350) return;
   play("tap");
   if (!open) return toast("Finish the Unit Challenge to unlock! 🔒");
-  gameMod.startBoss({
-    level, unit, mount: swapMount(),
-    onExit: () => showMap({ focusBoss: unit.id }),
-  });
+  openBoss(unit, level);
 }
 
 /** Start (or restart) a lesson for a map item; finishing returns to the map or chains into the next lesson. */
@@ -306,12 +338,18 @@ function launch(item) {
   startLesson({
     lesson, unit, mount: swapMount(),
     hasNext: () => !!nextLessonAfter(lesson),
+    // after a Unit Challenge the main button is "Fight the boss!" (the boss stays optional; the next unit unlocks anyway)
+    hasBoss: () => !!gameMod && !!lesson.review && !store.bossBeaten(unitLevel(unit, curriculum.indexOf(unit))),
     onExit: (result) => {
+      const bossJustOpened = !!gameMod && !!result && !!lesson.review && wasCurrent;
+      if (result && result.next && gameMod && lesson.review && !store.bossBeaten(unitLevel(unit, curriculum.indexOf(unit)))) {
+        return openBoss(unit, unitLevel(unit, curriculum.indexOf(unit)));
+      }
       if (result && result.next) {
         const nxt = nextLessonAfter(lesson);
         if (nxt) return launch(nxt);
       }
-      showMap({ justCompleted: result ? lesson.id : null, unlocked: !!result && wasCurrent });
+      showMap({ justCompleted: result ? lesson.id : null, unlocked: !!result && wasCurrent, revealBoss: bossJustOpened ? unit.id : null });
     },
   });
 }

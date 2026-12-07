@@ -114,6 +114,7 @@ export async function review(fenBefore, moveSan, opts = {}) {
           severity: "mate-allowed",
           message: r.mate === 1 ? `Oh no — that lets ${COLOR[them]} checkmate you!` : `Oh no — that lets ${COLOR[them]} force checkmate soon!`,
           betterMove: best.san,
+          arrow: { from: r.uci.slice(0, 2), to: r.uci.slice(2, 4) },
         };
       }
     }
@@ -131,13 +132,13 @@ export async function review(fenBefore, moveSan, opts = {}) {
     if (ahead && !bigFree && !(loss >= 300 && evalAfter < 400)) return null;
     if (rm && rm.captured && winsMaterial(new Chess(afterFen), rm)) {
       const where = rm.flags.includes("e") ? rm.to[0] + rm.from[1] : rm.to;
-      return { ...base, message: `Careful! The ${NAMES[rm.piece]} on ${rm.from} can take your ${NAMES[rm.captured]} on ${where}.` };
+      return { ...base, arrow: { from: rm.from, to: where }, message: `Careful! The ${NAMES[rm.piece]} on ${rm.from} can take your ${NAMES[rm.captured]} on ${where}.` };
     }
     // A fork: the reply lands a piece that attacks two or more of my non-pawn pieces.
     if (rm && !rm.captured) {
       const t = forkTargets(sim, rm, me === "w" ? "w" : "b");
       if (t.length >= 2 && t.slice(0, 2).every((x) => VALUE[x.t] >= 3)) {
-        return { ...base, message: `Careful! The ${NAMES[rm.piece]} can ${rm.piece === "n" ? "jump" : "move"} to ${rm.to} and attack your ${NAMES[t[0].t]} and your ${NAMES[t[1].t]}.` };
+        return { ...base, arrow: { from: rm.from, to: rm.to }, message: `Careful! The ${NAMES[rm.piece]} can ${rm.piece === "n" ? "jump" : "move"} to ${rm.to} and attack your ${NAMES[t[0].t]} and your ${NAMES[t[1].t]}.` };
       }
     }
     // Confirm with the principal variation that material really drops, then say so plainly.

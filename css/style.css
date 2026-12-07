@@ -363,7 +363,7 @@ button { font-family: inherit; }
 .teach-text { margin: 0; font-size: 22px; line-height: 1.35; font-weight: 800; color: var(--ink); }
 .teach-board .board { border-radius: 8px; }
 .teach-board { position: relative; }
-.demo-replay { position: absolute; right: 14px; bottom: 14px; z-index: 6; padding: 8px 16px; font-size: 16px; min-height: 44px; }
+.demo-replay { position: static; padding: 8px 16px; font-size: 16px; min-height: 44px; }
 .teach-board { align-self: center; width: min(100%, 440px, 100dvh - 520px); min-width: 240px; aspect-ratio: 1; padding: 6px; }
 .teach-footer { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; max-width: 660px; }
 .teach-footer .btn { max-width: 440px; }
@@ -421,3 +421,11 @@ button { font-family: inherit; }
 @keyframes ringOut { from { transform: scale(1); opacity: .9; } to { transform: scale(1.9); opacity: 0; } }
 .spark { position: absolute; left: 50%; top: 50%; margin: -12px 0 0 -12px; width: 24px; height: 24px; text-align: center; font-size: 22px; line-height: 24px; color: #ffc800; pointer-events: none; animation: sparkOut .9s ease-out forwards; }
 @keyframes sparkOut { from { transform: translate(0, 0) scale(.3); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(120deg); opacity: 0; } }
+
+/* 2-move puzzles: "move 1 / move 2" indicator in the top row */
+.step-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 999px; background: #fff; border: 3px solid var(--line); font-size: 14px; font-weight: 900; color: #5b5478; white-space: nowrap; }
+.step-dot { width: 14px; height: 14px; border-radius: 50%; border: 3px solid #b9b3d0; background: #fff; transition: background .2s, border-color .2s; }
+.step-dot.on { background: #58cc02; border-color: #3f9a00; }
+.step-chip.ok { border-color: #58cc02; color: #2e7d00; }
+.step-chip.pop { animation: stepPop .5s ease-out; }
+@keyframes stepPop { 0% { transform: scale(1); background: #d7ffb8; } 40% { transform: scale(1.18); background: #d7ffb8; } 100% { transform: scale(1); } }
